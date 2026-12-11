@@ -58,7 +58,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--mint)}
 .bar{height:3px;background:#1E272C;border-radius:2px;overflow:hidden}
 .bar i{display:block;height:3px;border-radius:2px}
 nav.tab{position:fixed;left:0;right:0;bottom:0;background:rgba(11,15,18,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #1E272C;padding:8px 4px calc(10px + env(safe-area-inset-bottom));z-index:10}
-nav.tab div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.tab div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 nav.tab a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;font-size:10px;color:var(--mute)}
 nav.tab a[aria-current=page]{color:var(--mint);font-weight:700}
 nav.tab svg{width:22px;height:22px}
@@ -79,12 +79,6 @@ details.entry .k{display:block;font-size:11px;color:var(--sub)}
 .chart>div{display:flex;flex-direction:column;align-items:center;gap:6px}
 .chart .pair{display:flex;flex-direction:row;gap:3px;align-items:flex-end;height:110px}
 .chart .pair i{width:9px;border-radius:3px}
-.tel{display:flex;flex-direction:column;gap:3px;padding:14px 0;border-top:1px solid var(--line);color:var(--ink)}
-.tel b{font-size:14px;font-weight:500}
-.tel .num{font-size:22px;color:var(--mint)}
-.em{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.em a{border-radius:20px;padding:16px;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
-.em .num{font-size:30px;font-weight:700;line-height:1}
 .empty{background:var(--card);border-radius:20px;padding:22px;font-size:13px;line-height:1.8;color:var(--sub);text-align:center}
 ul.plain{margin:0;padding-left:18px;font-size:13px;line-height:1.9;color:var(--ink2)}
 </style>
@@ -97,7 +91,7 @@ ul.plain{margin:0;padding-left:18px;font-size:13px;line-height:1.9;color:var(--i
 'use strict';
 var KEY='cbt-app-v1';
 var db=load();
-function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{columns:d.columns||[],angers:d.angers||[],moods:d.moods||[],plan:d.plan||{}};}catch(e){return{columns:[],angers:[],moods:[],plan:{}};}}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{columns:d.columns||[],angers:d.angers||[],moods:d.moods||[]};}catch(e){return{columns:[],angers:[],moods:[]};}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert('この端末に保存できませんでした。プライベートブラウズでは保存できないことがあります。');}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function nl(s){return esc(s).replace(/\n/g,'<br>');}
@@ -110,10 +104,9 @@ var ICON={
 home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
 column:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
 anger:'<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.7 2.2-4.7.1 2 .9 3.2 2 3.4C11 8.5 10.6 6 12 3z"/>',
-history:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
-help:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>'};
+history:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'};
 function svg(name,size,color){return'<svg width="'+(size||22)+'" height="'+(size||22)+'" viewBox="0 0 24 24" fill="none" stroke="'+(color||'currentColor')+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[name]+'</svg>';}
-var TABS=[['home','ホーム'],['column','コラム'],['anger','怒り'],['history','振り返り'],['help','相談']];
+var TABS=[['home','ホーム'],['column','コラム'],['anger','怒り'],['history','振り返り']];
 var timer=null;
 
 /* ---------- データ定義 ---------- */
@@ -132,7 +125,6 @@ var BODY=['心臓がどきどき','顔が熱い','手や肩に力が入る','声
 var HABITS=[['わざとだと読み取る',['わざと以外の理由は考えられますか？','相手から見ると、どんな事情がありそうですか？']],['〜すべき',['「〜すべき」を「〜してほしい」に言い換えると、どう感じますか？']],['レッテル',['「あの人は最低」ではなく、相手の行動だけを書くと？']],['耐えられない',['嫌だけれど、本当に耐えられないほどでしょうか？']],['怒らないと損',['怒りをぶつけたら、長い目で見て何を得て、何を失いますか？']]];
 var HABIT_DEFAULT=['1週間後にも、同じくらい大事なことだと思いますか？','親しい人が同じことで怒っていたら、何と声をかけますか？'];
 var UNDER=['不安','悲しみ','恥ずかしさ','さびしさ','疲れ','傷ついた'];
-var PLAN=[['危ないときのサイン','例：眠れない日が続く、人に会いたくなくなる'],['自分でできること','例：散歩する、シャワーを浴びる、好きな曲を聴く'],['気がまぎれる人・場所','例：近所の図書館、いつものカフェ'],['助けを頼める人','例：名前と連絡先'],['相談できる専門の窓口','例：かかりつけ医、地域の相談窓口'],['危ないものから距離を置く工夫','例：薬は家族に預ける']];
 
 function newCol(){return{step:0,situation:'',moods:[],moodBefore:70,auto:'',beliefAuto:80,dist:[],info:null,evidence:'',counter:'',alt:'',beliefAlt:50,moodAfter:50,saved:false};}
 function newAng(){return{phase:'meter',level:7,after:null,tick:0,what:'',body:[],thought:'',habits:[],under:[],want:'',cooled:false};}
@@ -140,7 +132,7 @@ var col=newCol(),ang=newAng(),histTab='col';
 
 function toggle(arr,v){var i=arr.indexOf(v);if(i<0)arr.push(v);else arr.splice(i,1);}
 function chipHTML(list,sel,attr){return list.map(function(v,i){var key=typeof v==='string'?v:v[0];return'<button type="button" class="chip" data-'+attr+'="'+i+'" aria-pressed="'+(sel.indexOf(key)>=0)+'">'+esc(key)+'</button>';}).join('');}
-function crisisBox(){return'<div class="alert hidden" id="crisis" role="alert">つらい気持ちを書いてくださって、ありがとうございます。いま危ないと感じるとき、誰かを傷つけてしまいそうなとき、傷つけられているときは、記録より先に、話せる場所を頼ってください。<br><a href="#/help">相談先を見る →</a></div>';}
+function crisisBox(){return'<div class="alert hidden" id="crisis" role="alert">つらい気持ちを書いてくださって、ありがとうございます。いま危ないと感じるとき、誰かを傷つけてしまいそうなとき、傷つけられているときは、記録より先に、身近な人や医療機関など、話せる場所を頼ってください。</div>';}
 function checkCrisis(text){var c=$('#crisis');if(c)c.classList.toggle('hidden',!CRISIS.test(text));}
 
 /* ---------- ホーム ---------- */
@@ -153,7 +145,7 @@ var recent=db.columns.map(function(c){return{ts:c.ts,kind:'col',title:c.situatio
 .sort(function(a,b){return b.ts-a.ts;}).slice(0,3);
 var h='<div class="stack">'+
 '<div style="display:flex;align-items:flex-end;justify-content:space-between"><div><p class="eyebrow">'+wd+' · '+(d.getMonth()+1)+'.'+d.getDate()+'</p><h1>今日のこころ</h1></div>'+
-'<a href="#/help" aria-label="つらいときは" style="width:44px;height:44px;border-radius:22px;border:1px solid #3A2A28;display:flex;align-items:center;justify-content:center;color:var(--coral)">'+svg('help',20)+'</a></div>'+
+'</div>'+
 '<section class="stack" style="gap:12px"><h2>いまの気分</h2><div class="seg" id="mood">'+labels.map(function(l,i){return'<button type="button" data-m="'+i+'" aria-pressed="'+(today&&today.v===i)+'">'+l+'</button>';}).join('')+'</div>'+
 '<p class="small" id="moodNote" style="margin:0">'+(today?'今日は「'+labels[today.v].replace('\n','')+'」を記録しています':'タップして、いまの気分に近いものを選びます')+'</p></section>'+
 '<div class="tiles"><a class="tile mint" href="#/column">'+svg('column',26)+'<div style="display:flex;flex-direction:column;gap:6px"><b>コラムを書く</b><span>気持ちが動いた場面を7つの欄で整理</span></div></a>'+
@@ -161,9 +153,10 @@ var h='<div class="stack">'+
 '<section><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h2>最近の記録</h2>'+(recent.length?'<a href="#/history" class="small" style="color:var(--mint)">すべて見る</a>':'')+'</div>'+
 (recent.length?recent.map(function(r){return'<a class="row" href="#/history"><span style="width:8px;height:8px;border-radius:4px;background:'+(r.kind==='col'?'var(--mint)':'var(--amber)')+'"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.title||'（無題）')+'</span><span class="tiny">'+fmt(r.ts)+' ・ '+esc(r.meta)+'</span></span><span class="num" style="font-size:15px;color:'+(r.kind==='col'?'var(--mint)':'var(--amber)')+'">'+r.delta+'</span></a>';}).join(''):'<div class="empty">まだ記録はありません。<br>気持ちが動いたときに、コラムか怒りの記録を書いてみてください。</div>')+
 '</section>'+
-'<p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。記録はこの端末のブラウザにだけ保存されます。</p>'+
+'<section style="display:flex;flex-direction:column;gap:6px"><p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、怒りへの心理療法の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では、記録を他の人に見られる可能性があります。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>'+
 '</div>';
 $('#app').innerHTML=h;
+$('#wipe').onclick=function(){if(!confirm('コラム・怒りの記録・気分を、この端末からすべて削除します。元に戻せません。よろしいですか？'))return;localStorage.removeItem(KEY);db=load();col=newCol();ang=newAng();render();};
 $$('#mood button').forEach(function(b){b.onclick=function(){var v=+b.dataset.m;db.moods.push({ts:Date.now(),v:v});if(db.moods.length>400)db.moods=db.moods.slice(-400);save();$$('#mood button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});$('#moodNote').textContent='今日は「'+labels[v].replace('\n','')+'」を記録しています';};});
 }
 
@@ -277,35 +270,8 @@ $('#tc').onclick=function(){histTab='col';render();};$('#ta').onclick=function()
 $$('[data-del]').forEach(function(b){b.onclick=function(){if(!confirm('この記録を削除します。元に戻せません。よろしいですか？'))return;var p=b.dataset.del.split(':');db[p[0]]=db[p[0]].filter(function(x){return x.id!==p[1];});save();render();};});
 }
 
-/* ---------- 相談 ---------- */
-function tel(name,numDisp,href,note){return'<a class="tel" href="tel:'+href+'"><b>'+name+'</b><span class="num">'+numDisp+'</span><span class="tiny">'+note+'</span></a>';}
-function help(){
-var h='<div class="stack"><div><p class="eyebrow" style="color:var(--coral)">SUPPORT</p><h1>つらいときは</h1><p class="lead" style="font-size:14px;color:var(--ink2)">ひとりで抱えなくて大丈夫です。話を聞いてくれる場所があります。</p></div>'+
-'<div class="em"><a href="tel:119" style="background:var(--coral);color:#1A0B0A"><span class="num">119</span><span style="font-size:12px;font-weight:500">命の危険・けがのとき</span></a><a href="tel:110" style="background:var(--card);border:1px solid var(--coralln);color:var(--ink)"><span class="num" style="color:var(--coral)">110</span><span style="font-size:12px;color:var(--ink2)">暴力を受けている・身の危険</span></a></div>'+
-'<section><h2 style="font-size:13px;margin-bottom:8px">24時間つながる相談</h2>'+
-tel('#いのちSOS','0120-061-338','0120061338','24時間365日・無料。「死にたい」「消えたい」気持ちを専門の相談員が受け止めます')+
-tel('よりそいホットライン','0120-279-338','0120279338','24時間・無料。050で始まるIP電話からは 050-3655-0279')+
-'</section><section><h2 style="font-size:13px;margin-bottom:8px">こころの相談</h2>'+
-tel('いのちの電話','0120-783-556','0120783556','無料。毎日16時〜21時、毎月10日は8時〜翌8時。IP電話からは 03-6634-7830（有料）')+
-tel('こころの健康相談統一ダイヤル','0570-064-556','0570064556','地域の公的な相談窓口につながります。受付時間は地域で異なります。通話料がかかります。050で始まるIP電話からはつながりません')+
-tel('チャイルドライン（18歳まで）','0120-99-7777','0120997777','無料。毎日16時〜21時（12月29日〜1月3日は休止）')+
-'</section><section><h2 style="font-size:13px;margin-bottom:8px">家族・パートナーからの暴力（DV）</h2>'+
-tel('DV相談＋（プラス）','0120-279-889','0120279889','24時間・無料。チャット相談は12時〜22時')+
-tel('DV相談ナビ','#8008','%238008','最寄りの配偶者暴力相談支援センターにつながります。各機関の受付時間内のみ。通話料がかかります')+
-'<a class="row" href="https://www.mhlw.go.jp/mamorouyokokoro/" target="_blank" rel="noopener" style="font-size:12px;color:var(--mint)">ほかの相談先・SNS相談を探す（厚生労働省 まもろうよ こころ）→</a>'+
-'<p class="tiny" style="margin:6px 0 0">番号と受付時間は2026年12月11日に、厚生労働省「まもろうよ こころ」、内閣府男女共同参画局、DV相談＋の公式サイトで確認しました。変わることがあるため、つながらないときは公式サイトをご確認ください。</p></section>'+
-'<section class="card" style="border-radius:22px;display:flex;flex-direction:column;gap:14px"><div><h2 style="font-size:16px;font-weight:700;color:var(--ink)">わたしの安全計画</h2><p class="small" style="margin:6px 0 0;line-height:1.7">落ち着いているときに書いておくと、つらいときに上から順に見返せます。この端末にだけ保存されます。</p></div>'+
-PLAN.map(function(p,i){return'<div><label for="plan'+i+'" style="display:block;font-size:12px;color:var(--ink2);margin-bottom:6px"><span class="num" style="color:var(--mint);margin-right:.6em">0'+(i+1)+'</span>'+p[0]+'</label><input type="text" id="plan'+i+'" data-i="'+i+'" value="'+esc(db.plan[i]||'')+'" placeholder="'+esc(p[1])+'"></div>';}).join('')+'</section>'+
-'<section class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:16px;font-weight:700;color:var(--ink)">このページについて</h2>'+
-'<ul class="plain"><li>認知行動療法（CBT）のコラム法とアンガーマネジメントを、自分で書き込みながら練習するためのセルフケアのページです。治療や診断を行うものではありません。</li><li>内容は、厚生労働省の認知療法・認知行動療法マニュアルや、怒りへの心理療法の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</li><li>記録はこの端末のブラウザ（localStorage）にだけ保存され、どこにも送信されません。ブラウザのデータを消すと記録も消えます。共有の端末では、記録を他の人に見られる可能性があります。</li><li>つらさが続くときや生活に支障が出ているときは、医療機関や上の相談先を頼ってください。</li></ul>'+
-'<button type="button" class="del" id="wipe" style="margin-top:4px">この端末の記録をすべて削除</button></section></div>';
-$('#app').innerHTML=h;
-$$('input[data-i]').forEach(function(inp){inp.oninput=function(){db.plan[inp.dataset.i]=inp.value;save();};});
-$('#wipe').onclick=function(){if(!confirm('コラム・怒りの記録・気分・安全計画を、この端末からすべて削除します。元に戻せません。よろしいですか？'))return;localStorage.removeItem(KEY);db=load();col=newCol();ang=newAng();render();};
-}
-
 /* ---------- ルーティング ---------- */
-var VIEWS={home:home,column:column,anger:anger,history:history,help:help};
+var VIEWS={home:home,column:column,anger:anger,history:history};
 function route(){var r=(location.hash.replace(/^#\/?/,'')||'home');return VIEWS[r]?r:'home';}
 var last=null;
 function render(){
