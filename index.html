@@ -52,8 +52,6 @@ input[type=text]{border-radius:12px;min-height:44px;padding:0 12px;background:va
 ::placeholder{color:#6F7D83}
 input[type=range]{width:100%;height:32px;accent-color:var(--mint)}
 .amberui input[type=range]{accent-color:var(--amber)}
-.alert{background:var(--coralbg);border:1px solid var(--coralln);border-radius:18px;padding:14px 16px;font-size:13px;line-height:1.7;color:#F6CFCB}
-.alert a{display:inline-block;margin-top:6px;font-weight:700;color:var(--coral)}
 .hidden{display:none!important}
 .bar{height:3px;background:#1E272C;border-radius:2px;overflow:hidden}
 .bar i{display:block;height:3px;border-radius:2px}
@@ -99,7 +97,6 @@ function $(s,r){return(r||document).querySelector(s);}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
 function fmt(ts){var d=new Date(ts);return(d.getMonth()+1)+'.'+('0'+d.getDate()).slice(-2);}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
-var CRISIS=/死にたい|消えたい|自殺|死のう|いなくなりたい|殺したい|殴りたい|殴られ|蹴られ|手を上げ/;
 var ICON={
 home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
 column:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
@@ -132,8 +129,6 @@ var col=newCol(),ang=newAng(),histTab='col';
 
 function toggle(arr,v){var i=arr.indexOf(v);if(i<0)arr.push(v);else arr.splice(i,1);}
 function chipHTML(list,sel,attr){return list.map(function(v,i){var key=typeof v==='string'?v:v[0];return'<button type="button" class="chip" data-'+attr+'="'+i+'" aria-pressed="'+(sel.indexOf(key)>=0)+'">'+esc(key)+'</button>';}).join('');}
-function crisisBox(){return'<div class="alert hidden" id="crisis" role="alert">つらい気持ちを書いてくださって、ありがとうございます。いま危ないと感じるとき、誰かを傷つけてしまいそうなとき、傷つけられているときは、記録より先に、身近な人や医療機関など、話せる場所を頼ってください。</div>';}
-function checkCrisis(text){var c=$('#crisis');if(c)c.classList.toggle('hidden',!CRISIS.test(text));}
 
 /* ---------- ホーム ---------- */
 function home(){
@@ -165,7 +160,7 @@ function column(){
 var s=col,st=STEPS[Math.min(s.step,6)],done=s.step>=7;
 var pct=done?100:Math.round((s.step+1)/7*100);
 var h='<div class="stack">'+
-'<div style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;justify-content:space-between"><p class="eyebrow" style="color:var(--mint)">'+(done?'SAVED':'STEP 0'+(s.step+1))+'</p><span class="num small" style="letter-spacing:.06em">'+(done?'完了':(s.step+1)+' / 7')+'</span></div><div class="bar"><i style="width:'+pct+'%;background:var(--mint)"></i></div></div>'+crisisBox();
+'<div style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;justify-content:space-between"><p class="eyebrow" style="color:var(--mint)">'+(done?'SAVED':'STEP 0'+(s.step+1))+'</p><span class="num small" style="letter-spacing:.06em">'+(done?'完了':(s.step+1)+' / 7')+'</span></div><div class="bar"><i style="width:'+pct+'%;background:var(--mint)"></i></div></div>';
 if(done){
 h+='<h1>おつかれさまでした</h1><p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">気分の強さは <b class="num">'+s.moodBefore+'%</b> から <b class="num">'+s.moodAfter+'%</b> になりました。数字が変わらなくても、書き出せたこと自体が練習になっています。</p>'+
 '<div class="card" style="font-size:13px;line-height:1.8;display:flex;flex-direction:column;gap:12px"><div><span class="small">はじめの考え</span><br>'+nl(s.auto||'（未記入）')+'</div><div><span class="small">バランスの取れた考え</span><br>'+nl(s.alt||'（未記入）')+'</div></div>'+
@@ -182,9 +177,8 @@ h+='<div style="display:flex;gap:10px"><button type="button" class="btn ghost" i
 }
 h+='</div>';
 $('#app').innerHTML=h;
-checkCrisis([s.situation,s.auto,s.evidence,s.counter,s.alt].join(' '));
 if(done){$('#again').onclick=function(){col=newCol();render();};return;}
-var ta=$('#ftext');if(ta)ta.oninput=function(){s[TEXTKEY[s.step]]=ta.value;checkCrisis([s.situation,s.auto,s.evidence,s.counter,s.alt].join(' '));};
+var ta=$('#ftext');if(ta)ta.oninput=function(){s[TEXTKEY[s.step]]=ta.value;};
 var rg=$('#frange');if(rg)rg.oninput=function(){s[st.range]=+rg.value;$('#rangeVal').textContent=rg.value+'%';};
 $$('#moods .chip').forEach(function(b){b.onclick=function(){var v=MOODS[+b.dataset.mood];toggle(s.moods,v);b.setAttribute('aria-pressed',s.moods.indexOf(v)>=0);$('#angerHint').classList.toggle('hidden',s.moods.indexOf('怒り')<0);};});
 $$('#dist .chip').forEach(function(b){b.onclick=function(){var i=+b.dataset.dist,v=DIST[i][0];toggle(s.dist,v);s.info=i;b.setAttribute('aria-pressed',s.dist.indexOf(v)>=0);$('#distInfo').textContent=DIST[i][0]+'：'+DIST[i][1];};});
@@ -196,7 +190,7 @@ $('#next').onclick=function(){if(s.step===6){db.columns.push({id:uid(),ts:Date.n
 function levelLabel(v){return v<=3?'おだやか':v<=6?'イライラしている':v<=8?'強い怒り':'爆発しそう';}
 function meterAdvice(v){return v>=7?'強い怒りのときは、書くより先に体の高ぶりを下げるほうが落ち着きやすいとされています。まず1分、呼吸に付き合ってみませんか。':'数字は直感で大丈夫です。落ち着く時間をとってからでも、すぐ記録してもかまいません。';}
 function anger(){
-var s=ang,h='<div class="stack amberui">'+crisisBox();
+var s=ang,h='<div class="stack amberui">';
 if(s.phase==='meter'){
 h+='<div><p class="eyebrow" style="color:var(--amber)">ANGER METER</p><h1>いま、どのくらい？</h1></div>'+
 '<div class="card" style="border-radius:24px;padding:24px 20px;display:flex;flex-direction:column;align-items:center;gap:6px"><span class="num" id="lv" style="font-size:104px;line-height:1;font-weight:500;color:var(--amber)">'+s.level+'</span><span id="lvl" style="font-size:14px;font-weight:500;color:var(--ink2)">'+levelLabel(s.level)+'</span>'+
@@ -229,13 +223,12 @@ h+='<div><p class="eyebrow" style="color:var(--amber)">SAVED</p><h1>記録しま
 }
 h+='</div>';
 $('#app').innerHTML=h;
-checkCrisis([s.what,s.thought,s.want].join(' '));
 if(s.phase==='meter'){var m=$('#meter');m.oninput=function(){s.level=+m.value;$('#lv').textContent=m.value;$('#lvl').textContent=levelLabel(s.level);$('#adv').textContent=meterAdvice(s.level);};
 $('#cool').onclick=function(){s.phase='cool';s.tick=0;s.cooled=true;render();};$('#tolog').onclick=function(){s.phase='log';render();};}
 if(s.phase==='cool'){$('#tolog').onclick=function(){s.phase='log';render();};
 timer=setInterval(function(){s.tick++;var t=s.tick%10,inh=t<4;$('#bt').textContent=inh?'吸って':'吐いて';$('#bc').textContent=inh?4-t:10-t;$('#bn').textContent=Math.min(5,Math.floor(s.tick/10));},1000);}
 if(s.phase==='log'){
-$$('textarea[data-k]').forEach(function(t){t.oninput=function(){s[t.dataset.k]=t.value;checkCrisis([s.what,s.thought,s.want].join(' '));};});
+$$('textarea[data-k]').forEach(function(t){t.oninput=function(){s[t.dataset.k]=t.value;};});
 function bind(sel,list,key){$$(sel+' .chip').forEach(function(b){b.onclick=function(){var it=list[+b.dataset[Object.keys(b.dataset)[0]]],v=typeof it==='string'?it:it[0];toggle(s[key],v);b.setAttribute('aria-pressed',s[key].indexOf(v)>=0);if(key==='habits')qs();};});}
 function qs(){var q=[];HABITS.forEach(function(x){if(s.habits.indexOf(x[0])>=0)q=q.concat(x[1]);});if(!q.length)q=HABIT_DEFAULT;$('#qs').innerHTML=q.map(function(t){return'<p style="margin:0 0 6px;font-size:14px;line-height:1.7">'+esc(t)+'</p>';}).join('');}
 bind('#body',BODY,'body');bind('#habits',HABITS,'habits');bind('#under',UNDER,'under');qs();
