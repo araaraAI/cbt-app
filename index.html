@@ -113,9 +113,12 @@ var STEPS=[
 {t:'頭に浮かんだ考えは？',h:'その瞬間に浮かんだ考えやイメージを、そのまま書きます。いちばんつらくなった考えを中心に。',label:'自動思考',ph:'例：発表がつまらなかったんだ。評価が下がった',range:'beliefAuto',rl:'どのくらい本当だと思うか',dist:true},
 {t:'その考えを支える事実は？',h:'感想や推測ではなく、確かめられる事実を挙げます。',label:'根拠',ph:'例：資料を閉じたのは、私が話している途中だった'},
 {t:'その考えに合わない事実は？',h:'見落としていた事実がないか、探してみます。',label:'反証',ph:'例：会議は時間が押していた。終わったあと質問をもらえた',q:true},
-{t:'バランスの取れた考えは？',h:'根拠と反証の両方をふまえて書きます。明るく考えることより、偏りの少ない見方を目指します。',label:'適応的思考',ph:'例：時間が押していたのかもしれない。評価は質問の様子も含めて判断されるはず',range:'beliefAlt',rl:'どのくらい本当だと思えるか'},
+{t:'バランスの取れた考えは？',h:'根拠と反証の両方をふまえて書きます。明るく考えることより、偏りの少ない見方を目指します。',label:'適応的思考',ph:'例：時間が押していたのかもしれない。評価は質問の様子も含めて判断されるはず',range:'beliefAlt',rl:'どのくらい本当だと思えるか',mode:true},
 {t:'いまの気分は？',h:'最初に付けた気分を、もう一度評価します。',range:'moodAfter',rl:'いまの気分の強さ',compare:true}];
 var TEXTKEY=['situation',null,'auto','evidence','counter','alt',null];
+var KIND={t:'自分にかける言葉は？',h:'親しい友人が同じことで自分を責めていたら、どんな言葉をかけるでしょうか。その言葉を、自分に向けて書きます。甘やかすのではなく、起きたことは認めたうえで支える言い方です。',label:'思いやりの言葉',ph:'例：発表のあとで不安になるのは、ちゃんとやりたかったからだと思う。反応が気になるのは誰でも同じ。今回のことだけで、自分の全部が決まるわけではない',rl:'どのくらい、しっくりくるか'};
+var KIND_STEPS=['つらい気持ちを、そのまま認める（「〜すべきだった」と裁かない）','そう感じるのも無理はない理由を考える','自分がしたこと・できなかったことを、責めずに認める','自分の良いところや、がんばった点にも目を向ける','少しでも安心できる言葉で締めくくる'];
+function altLabel(m){return m==='kind'?'思いやりの言葉':'バランスの取れた考え';}
 var MOODS=['不安','落ち込み','悲しみ','怒り','恥ずかしさ','罪悪感','焦り','さびしさ'];
 var DIST=[['白黒思考','「完璧か、失敗か」のように、物事を両極端で捉える'],['一般化のしすぎ','一度の出来事を「いつも」「すべて」に広げる'],['心のフィルター','良いことがあっても、悪い面だけに目が向く'],['マイナス化','良いことを「たまたま」「お世辞」と打ち消す'],['心の読みすぎ','根拠がないまま、相手が否定的に思っていると決めつける'],['先読み','根拠がないまま、悪い結果になると予言する'],['拡大と過小評価','失敗を大きく、うまくいったことを小さく見る'],['感情的決めつけ','「そう感じるから、事実もそうだ」と考える'],['すべき思考','「〜すべき」「〜ねばならない」で自分や人を縛る'],['レッテル貼り','一つの行動から「ダメな人間だ」と名札を貼る'],['自己関連づけ','自分に責任のないことまで、自分のせいだと考える']];
 var BODY=['心臓がどきどき','顔が熱い','手や肩に力が入る','声が大きくなる','歯を食いしばる','胃が重い'];
@@ -123,7 +126,7 @@ var HABITS=[['わざとだと読み取る',['わざと以外の理由は考え�
 var HABIT_DEFAULT=['1週間後にも、同じくらい大事なことだと思いますか？','親しい人が同じことで怒っていたら、何と声をかけますか？'];
 var UNDER=['不安','悲しみ','恥ずかしさ','さびしさ','疲れ','傷ついた'];
 
-function newCol(){return{step:0,situation:'',moods:[],moodBefore:70,auto:'',beliefAuto:80,dist:[],info:null,evidence:'',counter:'',alt:'',beliefAlt:50,moodAfter:50,saved:false};}
+function newCol(){return{step:0,situation:'',moods:[],moodBefore:70,auto:'',beliefAuto:80,dist:[],info:null,evidence:'',counter:'',alt:'',beliefAlt:50,altMode:'fact',moodAfter:50,saved:false};}
 function newAng(){return{phase:'meter',level:7,after:null,tick:0,what:'',body:[],thought:'',habits:[],under:[],want:'',cooled:false};}
 var col=newCol(),ang=newAng(),histTab='col';
 
@@ -148,7 +151,7 @@ var h='<div class="stack">'+
 '<section><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h2>最近の記録</h2>'+(recent.length?'<a href="#/history" class="small" style="color:var(--mint)">すべて見る</a>':'')+'</div>'+
 (recent.length?recent.map(function(r){return'<a class="row" href="#/history"><span style="width:8px;height:8px;border-radius:4px;background:'+(r.kind==='col'?'var(--mint)':'var(--amber)')+'"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.title||'（無題）')+'</span><span class="tiny">'+fmt(r.ts)+' ・ '+esc(r.meta)+'</span></span><span class="num" style="font-size:15px;color:'+(r.kind==='col'?'var(--mint)':'var(--amber)')+'">'+r.delta+'</span></a>';}).join(''):'<div class="empty">まだ記録はありません。<br>気持ちが動いたときに、コラムか怒りの記録を書いてみてください。</div>')+
 '</section>'+
-'<section style="display:flex;flex-direction:column;gap:6px"><p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、怒りへの心理療法の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では、記録を他の人に見られる可能性があります。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>'+
+'<section style="display:flex;flex-direction:column;gap:6px"><p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、怒りへの心理療法、セルフコンパッション（自分への思いやり）の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では、記録を他の人に見られる可能性があります。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>'+
 '</div>';
 $('#app').innerHTML=h;
 $('#wipe').onclick=function(){if(!confirm('コラム・怒りの記録・気分を、この端末からすべて削除します。元に戻せません。よろしいですか？'))return;localStorage.removeItem(KEY);db=load();col=newCol();ang=newAng();render();};
@@ -158,15 +161,19 @@ $$('#mood button').forEach(function(b){b.onclick=function(){var v=+b.dataset.m;d
 /* ---------- コラム ---------- */
 function column(){
 var s=col,st=STEPS[Math.min(s.step,6)],done=s.step>=7;
+if(st.mode&&s.altMode==='kind')st=Object.assign({},st,KIND);
 var pct=done?100:Math.round((s.step+1)/7*100);
 var h='<div class="stack">'+
 '<div style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;justify-content:space-between"><p class="eyebrow" style="color:var(--mint)">'+(done?'SAVED':'STEP 0'+(s.step+1))+'</p><span class="num small" style="letter-spacing:.06em">'+(done?'完了':(s.step+1)+' / 7')+'</span></div><div class="bar"><i style="width:'+pct+'%;background:var(--mint)"></i></div></div>';
 if(done){
 h+='<h1>おつかれさまでした</h1><p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">気分の強さは <b class="num">'+s.moodBefore+'%</b> から <b class="num">'+s.moodAfter+'%</b> になりました。数字が変わらなくても、書き出せたこと自体が練習になっています。</p>'+
-'<div class="card" style="font-size:13px;line-height:1.8;display:flex;flex-direction:column;gap:12px"><div><span class="small">はじめの考え</span><br>'+nl(s.auto||'（未記入）')+'</div><div><span class="small">バランスの取れた考え</span><br>'+nl(s.alt||'（未記入）')+'</div></div>'+
+'<div class="card" style="font-size:13px;line-height:1.8;display:flex;flex-direction:column;gap:12px"><div><span class="small">はじめに浮かんでいた考え</span><br>'+nl(s.auto||'（未記入）')+'</div><div><span class="small">'+altLabel(s.altMode)+'</span><br>'+nl(s.alt||'（未記入）')+'</div></div>'+
+(s.altMode!=='kind'&&s.moodBefore-s.moodAfter<10?'<div style="background:#12221F;border-radius:18px;padding:16px;font-size:13px;line-height:1.8;color:#CFEDE5">頭では納得できても、気持ちはあまり楽にならない。そういうことはよくあります。次に書くときは、6番目を「思いやりの言葉で」書く方法も試せます。</div>':'')+
 '<button type="button" class="btn ghost" id="again" style="border-color:var(--mint);color:var(--mint)">もう一枚書く</button><a class="btn mint" href="#/history">振り返りを見る</a>';
 }else{
 h+='<div><h1 style="font-size:26px">'+st.t+'</h1><p class="lead">'+st.h+'</p></div>';
+if(st.mode)h+='<div class="tabs2" role="radiogroup" aria-label="書き方"><button type="button" role="radio" class="c" id="mFact" aria-checked="'+(s.altMode!=='kind')+'" aria-selected="'+(s.altMode!=='kind')+'">事実から考える</button><button type="button" role="radio" class="c" id="mKind" aria-checked="'+(s.altMode==='kind')+'" aria-selected="'+(s.altMode==='kind')+'">思いやりの言葉で</button></div>';
+if(st.mode&&s.altMode==='kind')h+='<div class="card"><p style="margin:0 0 8px;font-size:13px;font-weight:700">書くときの順番の例</p><ol class="plain" style="padding-left:20px">'+KIND_STEPS.map(function(t){return'<li>'+esc(t)+'</li>';}).join('')+'</ol><p class="tiny" style="margin:10px 0 0">自分に優しい言葉を向けると、かえって落ち着かなくなったり、つらいことを思い出したりする人もいます。そのときは無理をせず、「事実から考える」に戻して大丈夫です。</p></div>';
 if(st.moods)h+='<div class="chips" id="moods">'+chipHTML(MOODS,s.moods,'mood')+'</div><a id="angerHint" class="'+(s.moods.indexOf('怒り')>=0?'':'hidden')+'" href="#/anger" style="display:flex;align-items:center;gap:12px;border:1px solid var(--amberln);border-radius:18px;padding:14px 16px;color:var(--ink)"><span style="flex:1;font-size:13px;line-height:1.7">怒りが強いときは、先に落ち着く時間をとってから書くほうが進めやすいかもしれません</span><span style="font-size:13px;font-weight:700;color:var(--amber)">怒りの記録へ</span></a>';
 if(st.label)h+='<div><label class="f" for="ftext" style="color:var(--sub);font-size:12px">'+st.label+'</label><textarea id="ftext" rows="5" placeholder="'+esc(st.ph)+'">'+esc(s[TEXTKEY[s.step]])+'</textarea></div>';
 if(st.compare)h+='<div style="background:#12221F;border-radius:18px;padding:16px;font-size:14px;line-height:1.8;color:#CFEDE5">書き始めたときの気分の強さは <b class="num">'+s.moodBefore+'%</b> でした。いまはどのくらいですか。</div>';
@@ -179,11 +186,12 @@ h+='</div>';
 $('#app').innerHTML=h;
 if(done){$('#again').onclick=function(){col=newCol();render();};return;}
 var ta=$('#ftext');if(ta)ta.oninput=function(){s[TEXTKEY[s.step]]=ta.value;};
+if(st.mode){$('#mFact').onclick=function(){if(s.altMode!=='fact'){s.altMode='fact';render();}};$('#mKind').onclick=function(){if(s.altMode!=='kind'){s.altMode='kind';render();}};}
 var rg=$('#frange');if(rg)rg.oninput=function(){s[st.range]=+rg.value;$('#rangeVal').textContent=rg.value+'%';};
 $$('#moods .chip').forEach(function(b){b.onclick=function(){var v=MOODS[+b.dataset.mood];toggle(s.moods,v);b.setAttribute('aria-pressed',s.moods.indexOf(v)>=0);$('#angerHint').classList.toggle('hidden',s.moods.indexOf('怒り')<0);};});
 $$('#dist .chip').forEach(function(b){b.onclick=function(){var i=+b.dataset.dist,v=DIST[i][0];toggle(s.dist,v);s.info=i;b.setAttribute('aria-pressed',s.dist.indexOf(v)>=0);$('#distInfo').textContent=DIST[i][0]+'：'+DIST[i][1];};});
 $('#prev').onclick=function(){s.step=Math.max(0,s.step-1);render();window.scrollTo(0,0);};
-$('#next').onclick=function(){if(s.step===6){db.columns.push({id:uid(),ts:Date.now(),situation:s.situation,moods:s.moods.slice(),moodBefore:s.moodBefore,auto:s.auto,beliefAuto:s.beliefAuto,dist:s.dist.slice(),evidence:s.evidence,counter:s.counter,alt:s.alt,beliefAlt:s.beliefAlt,moodAfter:s.moodAfter});save();}s.step++;render();window.scrollTo(0,0);};
+$('#next').onclick=function(){if(s.step===6){db.columns.push({id:uid(),ts:Date.now(),situation:s.situation,moods:s.moods.slice(),moodBefore:s.moodBefore,auto:s.auto,beliefAuto:s.beliefAuto,dist:s.dist.slice(),evidence:s.evidence,counter:s.counter,alt:s.alt,altMode:s.altMode,beliefAlt:s.beliefAlt,moodAfter:s.moodAfter});save();}s.step++;render();window.scrollTo(0,0);};
 }
 
 /* ---------- 怒り ---------- */
@@ -201,7 +209,7 @@ h+='<div><p class="eyebrow" style="color:var(--amber)">ANGER METER</p><h1>いま
 h+='<div><p class="eyebrow" style="color:var(--amber)">COOL DOWN</p><h1>吐く息を、長く</h1></div>'+
 '<div style="height:260px;display:flex;align-items:center;justify-content:center;position:relative"><div class="breath" aria-hidden="true"></div><div style="position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px"><span id="bt" aria-live="polite" style="font-size:18px;font-weight:700">吸って</span><span class="num" id="bc" style="font-size:40px;font-weight:500;color:var(--amber)">4</span></div></div>'+
 '<p class="num" style="margin:0;text-align:center;font-size:13px;letter-spacing:.08em;color:var(--sub)">BREATHS <span id="bn">0</span> / 5</p>'+
-'<div><p class="row" style="margin:0;font-size:13px;line-height:1.8;color:var(--ink2)">すぐに言い返さず、まず間を置きます。</p><p class="row" style="margin:0;font-size:13px;line-height:1.8;color:var(--ink2)">その場を離れられるなら、離れて大丈夫です。「少し頭を冷やしてくる」と伝えておくと、戻りやすくなります。</p></div>'+
+'<div><p class="row" style="margin:0;font-size:13px;line-height:1.8;color:var(--ink2)">すぐに言い返さず、まず間を置きます。</p><p class="row" style="margin:0;font-size:13px;line-height:1.8;color:var(--ink2)">足の裏が床についている感覚や、周りの音に注意を向けてみます。気持ちが「いま、ここ」に戻りやすくなります。</p><p class="row" style="margin:0;font-size:13px;line-height:1.8;color:var(--ink2)">その場を離れられるなら、離れて大丈夫です。「少し頭を冷やしてくる」と伝えておくと、戻りやすくなります。</p></div>'+
 '<button type="button" class="btn amber" id="tolog">落ち着いてきた。記録する</button>';
 }else if(s.phase==='log'){
 var after=s.after==null?s.level:s.after;
@@ -246,7 +254,7 @@ if(isC){
 if(!db.columns.length)h+='<div class="empty">まだコラムはありません。<br><a href="#/column">コラムを書く →</a></div>';
 else{h+='<div style="display:flex;gap:16px" class="tiny"><span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:3px;background:#3A464C"></span>書く前</span><span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:3px;background:var(--mint)"></span>書いた後</span></div>';
 h+=db.columns.slice().reverse().map(function(c){return'<details class="entry"><summary><span style="display:flex;justify-content:space-between;align-items:baseline"><span class="tiny">'+fmt(c.ts)+(c.moods.length?' ・ '+esc(c.moods.join('・')):'')+'</span><span class="num" style="font-size:15px;color:var(--mint)">'+c.moodBefore+'→'+c.moodAfter+'</span></span><span style="font-size:15px;line-height:1.5;font-weight:500">'+esc(c.situation||'（無題）')+'</span><span class="bar"><i style="width:'+c.moodBefore+'%;background:#3A464C"></i></span><span class="bar"><i style="width:'+c.moodAfter+'%;background:var(--mint)"></i></span></summary>'+
-'<div class="body"><div><span class="k">はじめの考え（確信度 '+c.beliefAuto+'%）</span>'+nl(c.auto||'—')+'</div>'+(c.dist.length?'<div><span class="k">考え方のくせ</span>'+esc(c.dist.join(' ・ '))+'</div>':'')+'<div><span class="k">根拠</span>'+nl(c.evidence||'—')+'</div><div><span class="k">反証</span>'+nl(c.counter||'—')+'</div><div><span class="k">バランスの取れた考え（確信度 '+c.beliefAlt+'%）</span>'+nl(c.alt||'—')+'</div><button type="button" class="del" data-del="columns:'+c.id+'">この記録を削除</button></div></details>';}).join('');}
+'<div class="body"><div><span class="k">はじめの考え（確信度 '+c.beliefAuto+'%）</span>'+nl(c.auto||'—')+'</div>'+(c.dist.length?'<div><span class="k">考え方のくせ</span>'+esc(c.dist.join(' ・ '))+'</div>':'')+'<div><span class="k">根拠</span>'+nl(c.evidence||'—')+'</div><div><span class="k">反証</span>'+nl(c.counter||'—')+'</div><div><span class="k">'+altLabel(c.altMode)+'（'+(c.altMode==='kind'?'しっくり度':'確信度')+' '+c.beliefAlt+'%）</span>'+nl(c.alt||'—')+'</div><button type="button" class="del" data-del="columns:'+c.id+'">この記録を削除</button></div></details>';}).join('');}
 }else{
 if(!db.angers.length)h+='<div class="empty">まだ怒りの記録はありません。<br><a href="#/anger" style="color:var(--amber)">怒りを記録する →</a></div>';
 else{var last=db.angers.slice(-7);
