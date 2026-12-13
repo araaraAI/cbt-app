@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0F12">
-<meta name="description" content="認知行動療法（CBT）のコラム法とアンガーマネジメントを、自分で書き込みながら練習できるセルフケアのページです。記録は使っている端末のブラウザにだけ保存されます。">
+<meta name="description" content="認知行動療法（CBT）のコラム法・行動活性化・アンガーマネジメントを、自分で書き込みながら練習できるセルフケアのページです。記録は使っている端末のブラウザにだけ保存されます。">
 <title>こころの記録 — CBTセルフケア</title>
 <style>
-:root{--bg:#0B0F12;--card:#141A1E;--card2:#1B2328;--line:#263036;--line2:#2F3A40;--ink:#EEF2F3;--ink2:#C9D3D6;--sub:#98A6AC;--mute:#7C8A90;--mint:#7FD6C2;--mintdk:#1C3A33;--amber:#F0A35E;--amberln:#4A3420;--coral:#F4978E;--coralbg:#24161A;--coralln:#4A2A2C;--num:"SF Pro Display","Helvetica Neue","Segoe UI",Roboto,sans-serif}
+:root{--bg:#0B0F12;--card:#141A1E;--card2:#1B2328;--line:#263036;--line2:#2F3A40;--ink:#EEF2F3;--ink2:#C9D3D6;--sub:#98A6AC;--mute:#7C8A90;--mint:#7FD6C2;--mintdk:#1C3A33;--amber:#F0A35E;--amberln:#4A3420;--coral:#F4978E;--sky:#9EB7F2;--skyln:#2C3A55;--coralbg:#24161A;--coralln:#4A2A2C;--num:"SF Pro Display","Helvetica Neue","Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
@@ -36,9 +36,12 @@ h2{margin:0;font-size:14px;font-weight:500;color:var(--sub)}
 .tile.mint span{color:var(--mintdk)}
 .tile.amber{background:var(--card);color:var(--ink);border:1px solid var(--amberln)}
 .tile.amber span{color:var(--sub)}
+.tile.sky{background:var(--card);color:var(--ink);border:1px solid var(--skyln);grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:14px;justify-content:flex-start}
+.tile.sky span{color:var(--sub)}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border-radius:18px;border:0;font-size:15px;font-weight:700}
 .btn.mint{background:var(--mint);color:var(--bg)}
 .btn.amber{background:var(--amber);color:var(--bg)}
+.btn.sky{background:var(--sky);color:var(--bg)}
 .btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--ink2);font-weight:500;min-height:48px}
 .btn:disabled{opacity:.4;cursor:default}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -52,11 +55,13 @@ input[type=text]{border-radius:12px;min-height:44px;padding:0 12px;background:va
 ::placeholder{color:#6F7D83}
 input[type=range]{width:100%;height:32px;accent-color:var(--mint)}
 .amberui input[type=range]{accent-color:var(--amber)}
+.skyui input[type=range]{accent-color:var(--sky)}
+input[type=date]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);color-scheme:dark}
 .hidden{display:none!important}
 .bar{height:3px;background:#1E272C;border-radius:2px;overflow:hidden}
 .bar i{display:block;height:3px;border-radius:2px}
 nav.tab{position:fixed;left:0;right:0;bottom:0;background:rgba(11,15,18,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #1E272C;padding:8px 4px calc(10px + env(safe-area-inset-bottom));z-index:10}
-nav.tab div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav.tab div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 nav.tab a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;font-size:10px;color:var(--mute)}
 nav.tab a[aria-current=page]{color:var(--mint);font-weight:700}
 nav.tab svg{width:22px;height:22px}
@@ -73,6 +78,7 @@ details.entry .k{display:block;font-size:11px;color:var(--sub)}
 .tabs2 button{min-height:40px;border:0;border-radius:11px;background:transparent;color:var(--ink2);font-size:13px}
 .tabs2 button[aria-selected=true].c{background:var(--mint);color:var(--bg);font-weight:700}
 .tabs2 button[aria-selected=true].a{background:var(--amber);color:var(--bg);font-weight:700}
+.tabs2 button[aria-selected=true].s{background:var(--sky);color:var(--bg);font-weight:700}
 .chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:140px;align-items:end}
 .chart>div{display:flex;flex-direction:column;align-items:center;gap:6px}
 .chart .pair{display:flex;flex-direction:row;gap:3px;align-items:flex-end;height:110px}
@@ -89,21 +95,26 @@ ul.plain{margin:0;padding-left:18px;font-size:13px;line-height:1.9;color:var(--i
 'use strict';
 var KEY='cbt-app-v1';
 var db=load();
-function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{columns:d.columns||[],angers:d.angers||[],moods:d.moods||[]};}catch(e){return{columns:[],angers:[],moods:[]};}}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{columns:d.columns||[],angers:d.angers||[],moods:d.moods||[],acts:d.acts||[],plans:d.plans||[],avoids:d.avoids||[]};}catch(e){return{columns:[],angers:[],moods:[],acts:[],plans:[],avoids:[]};}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert('この端末に保存できませんでした。プライベートブラウズでは保存できないことがあります。');}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function nl(s){return esc(s).replace(/\n/g,'<br>');}
 function $(s,r){return(r||document).querySelector(s);}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
 function fmt(ts){var d=new Date(ts);return(d.getMonth()+1)+'.'+('0'+d.getDate()).slice(-2);}
+function pad(n){return('0'+n).slice(-2);}
+function dstr(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function dayLabel(ds){var t=dstr(),tm=new Date();tm.setDate(tm.getDate()+1);if(ds===t)return'今日';if(ds===dstr(tm))return'明日';var p=ds.split('-');return(+p[1])+'.'+p[2]+(ds<t?'（過ぎた予定）':'');}
+function openPlans(){return db.plans.filter(function(p){return!p.done&&!p.skipped;}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts;});}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 var ICON={
 home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
 column:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
 anger:'<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.7 2.2-4.7.1 2 .9 3.2 2 3.4C11 8.5 10.6 6 12 3z"/>',
+act:'<circle cx="13" cy="4.5" r="1.6"/><path d="M9 21l2.5-6.5L14 17v4"/><path d="M7.5 12l2.5-4 4 1.5 2.5 3.5"/>',
 history:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'};
 function svg(name,size,color){return'<svg width="'+(size||22)+'" height="'+(size||22)+'" viewBox="0 0 24 24" fill="none" stroke="'+(color||'currentColor')+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[name]+'</svg>';}
-var TABS=[['home','ホーム'],['column','コラム'],['anger','怒り'],['history','振り返り']];
+var TABS=[['home','ホーム'],['column','コラム'],['act','行動'],['anger','怒り'],['history','振り返り']];
 var timer=null;
 
 /* ---------- データ定義 ---------- */
@@ -128,7 +139,11 @@ var UNDER=['不安','悲しみ','恥ずかしさ','さびしさ','疲れ','傷�
 
 function newCol(){return{step:0,situation:'',moods:[],moodBefore:70,auto:'',beliefAuto:80,dist:[],info:null,evidence:'',counter:'',alt:'',beliefAlt:50,altMode:'fact',moodAfter:50,saved:false};}
 function newAng(){return{phase:'meter',level:7,after:null,tick:0,what:'',body:[],thought:'',habits:[],under:[],want:'',cooled:false};}
-var col=newCol(),ang=newAng(),histTab='col';
+function newAct(){return{what:'',mastery:5,pleasure:5,mood:5,planId:null,saved:null};}
+function newAv(){return{what:'',short:'',long:'',alt:'',saved:null};}
+var AV_FIELDS=[['what','避けたこと・先延ばしにしたこと','例：気が重くて、友人からの誘いに返事をしていない'],['short','そのとき、何が楽になった？（短い目で）','例：断りの文面を考えずに済んで、ほっとした'],['long','長い目で見ると、何を失っている？','例：友人と会う機会が減って、ますます連絡しにくくなっている'],['alt','代わりにできる、小さな一歩','例：「今回は行けないけど、また誘って」と1行だけ返す']];
+var ACT_EX=['近所を10分歩く','好きな曲を1曲聴く','机の上だけ片づける','友人に短く連絡する','洗濯をする','5分だけ本を読む','外の空気を吸う','先延ばしの用事を1つ'];
+var col=newCol(),ang=newAng(),act=newAct(),avDraft=newAv(),actTab='log',planDraft={what:'',date:''},histTab='col';
 
 function toggle(arr,v){var i=arr.indexOf(v);if(i<0)arr.push(v);else arr.splice(i,1);}
 function chipHTML(list,sel,attr){return list.map(function(v,i){var key=typeof v==='string'?v:v[0];return'<button type="button" class="chip" data-'+attr+'="'+i+'" aria-pressed="'+(sel.indexOf(key)>=0)+'">'+esc(key)+'</button>';}).join('');}
@@ -140,6 +155,7 @@ var labels=['つらい','やや\nつらい','ふつう','やや\nよい','よい
 var today=db.moods.filter(function(m){return new Date(m.ts).toDateString()===d.toDateString();}).pop();
 var recent=db.columns.map(function(c){return{ts:c.ts,kind:'col',title:c.situation,meta:'コラム'+(c.moods.length?' ・ '+c.moods[0]:''),delta:c.moodBefore+'→'+c.moodAfter};})
 .concat(db.angers.map(function(a){return{ts:a.ts,kind:'ang',title:a.what,meta:'怒り',delta:a.before+'→'+a.after};}))
+.concat(db.acts.map(function(a){return{ts:a.ts,kind:'act',title:a.what,meta:'行動 ・ 達成感 '+a.mastery+' ・ 楽しさ '+a.pleasure,delta:''};}))
 .sort(function(a,b){return b.ts-a.ts;}).slice(0,3);
 var h='<div class="stack">'+
 '<div style="display:flex;align-items:flex-end;justify-content:space-between"><div><p class="eyebrow">'+wd+' · '+(d.getMonth()+1)+'.'+d.getDate()+'</p><h1>今日のこころ</h1></div>'+
@@ -147,14 +163,15 @@ var h='<div class="stack">'+
 '<section class="stack" style="gap:12px"><h2>いまの気分</h2><div class="seg" id="mood">'+labels.map(function(l,i){return'<button type="button" data-m="'+i+'" aria-pressed="'+(today&&today.v===i)+'">'+l+'</button>';}).join('')+'</div>'+
 '<p class="small" id="moodNote" style="margin:0">'+(today?'今日は「'+labels[today.v].replace('\n','')+'」を記録しています':'タップして、いまの気分に近いものを選びます')+'</p></section>'+
 '<div class="tiles"><a class="tile mint" href="#/column">'+svg('column',26)+'<div style="display:flex;flex-direction:column;gap:6px"><b>コラムを書く</b><span>気持ちが動いた場面を7つの欄で整理</span></div></a>'+
-'<a class="tile amber" href="#/anger">'+svg('anger',26,'#F0A35E')+'<div style="display:flex;flex-direction:column;gap:6px"><b>イライラ<wbr>している</b><span>まず落ち着いてから、怒りを記録</span></div></a></div>'+
+'<a class="tile amber" href="#/anger">'+svg('anger',26,'#F0A35E')+'<div style="display:flex;flex-direction:column;gap:6px"><b>イライラ<wbr>している</b><span>まず落ち着いてから、怒りを記録</span></div></a>'+
+'<a class="tile sky" href="#/act">'+svg('act',26,'#9EB7F2')+'<div style="display:flex;flex-direction:column;gap:2px"><b>小さく動く</b><span>'+(function(){var n=openPlans().filter(function(p){return p.date<=dstr();}).length;if(n)return'今日までの予定が '+n+' 件あります';var la=db.acts.length?db.acts[db.acts.length-1].ts:0,gap=la?Math.floor((new Date(dstr()+'T00:00')-new Date(dstr(new Date(la))+'T00:00'))/864e5):0;return gap>=4?'前回の記録から '+gap+' 日たちました。小さな行動を1つ、どうでしょう':'やったことの記録と、小さな予定づくり';})()+'</span></div></a></div>'+
 '<section><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h2>最近の記録</h2>'+(recent.length?'<a href="#/history" class="small" style="color:var(--mint)">すべて見る</a>':'')+'</div>'+
-(recent.length?recent.map(function(r){return'<a class="row" href="#/history"><span style="width:8px;height:8px;border-radius:4px;background:'+(r.kind==='col'?'var(--mint)':'var(--amber)')+'"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.title||'（無題）')+'</span><span class="tiny">'+fmt(r.ts)+' ・ '+esc(r.meta)+'</span></span><span class="num" style="font-size:15px;color:'+(r.kind==='col'?'var(--mint)':'var(--amber)')+'">'+r.delta+'</span></a>';}).join(''):'<div class="empty">まだ記録はありません。<br>気持ちが動いたときに、コラムか怒りの記録を書いてみてください。</div>')+
+(recent.length?recent.map(function(r){return'<a class="row" href="#/history"><span style="width:8px;height:8px;border-radius:4px;background:'+(r.kind==='col'?'var(--mint)':r.kind==='act'?'var(--sky)':'var(--amber)')+'"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.title||'（無題）')+'</span><span class="tiny">'+fmt(r.ts)+' ・ '+esc(r.meta)+'</span></span><span class="num" style="font-size:15px;color:'+(r.kind==='col'?'var(--mint)':'var(--amber)')+'">'+r.delta+'</span></a>';}).join(''):'<div class="empty">まだ記録はありません。<br>気持ちが動いたときのコラム、やったことの記録、怒りの記録から、書きやすいものを試してみてください。</div>')+
 '</section>'+
-'<section style="display:flex;flex-direction:column;gap:6px"><p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、怒りへの心理療法、セルフコンパッション（自分への思いやり）の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では、記録を他の人に見られる可能性があります。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>'+
+'<section style="display:flex;flex-direction:column;gap:6px"><p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、行動活性化、怒りへの心理療法、セルフコンパッション（自分への思いやり）の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では、記録を他の人に見られる可能性があります。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>'+
 '</div>';
 $('#app').innerHTML=h;
-$('#wipe').onclick=function(){if(!confirm('コラム・怒りの記録・気分を、この端末からすべて削除します。元に戻せません。よろしいですか？'))return;localStorage.removeItem(KEY);db=load();col=newCol();ang=newAng();render();};
+$('#wipe').onclick=function(){if(!confirm('コラム・行動・怒りの記録と予定、気分を、この端末からすべて削除します。元に戻せません。よろしいですか？'))return;localStorage.removeItem(KEY);db=load();col=newCol();ang=newAng();act=newAct();avDraft=newAv();render();};
 $$('#mood button').forEach(function(b){b.onclick=function(){var v=+b.dataset.m;db.moods.push({ts:Date.now(),v:v});if(db.moods.length>400)db.moods=db.moods.slice(-400);save();$$('#mood button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});$('#moodNote').textContent='今日は「'+labels[v].replace('\n','')+'」を記録しています';};});
 }
 
@@ -192,6 +209,61 @@ $$('#moods .chip').forEach(function(b){b.onclick=function(){var v=MOODS[+b.datas
 $$('#dist .chip').forEach(function(b){b.onclick=function(){var i=+b.dataset.dist,v=DIST[i][0];toggle(s.dist,v);s.info=i;b.setAttribute('aria-pressed',s.dist.indexOf(v)>=0);$('#distInfo').textContent=DIST[i][0]+'：'+DIST[i][1];};});
 $('#prev').onclick=function(){s.step=Math.max(0,s.step-1);render();window.scrollTo(0,0);};
 $('#next').onclick=function(){if(s.step===6){db.columns.push({id:uid(),ts:Date.now(),situation:s.situation,moods:s.moods.slice(),moodBefore:s.moodBefore,auto:s.auto,beliefAuto:s.beliefAuto,dist:s.dist.slice(),evidence:s.evidence,counter:s.counter,alt:s.alt,altMode:s.altMode,beliefAlt:s.beliefAlt,moodAfter:s.moodAfter});save();}s.step++;render();window.scrollTo(0,0);};
+}
+
+/* ---------- 行動（行動活性化） ---------- */
+function slider(id,label,val,n){return'<div class="card" style="padding:14px 18px"><div style="display:flex;justify-content:space-between;align-items:baseline"><label class="f" for="'+id+'" style="margin:0"><span class="n" style="color:var(--sky)">'+n+'</span>'+label+'</label><span class="num" id="'+id+'v" style="font-size:26px;color:var(--sky)">'+val+'</span></div><input id="'+id+'" type="range" min="0" max="10" step="1" value="'+val+'"><div class="num tiny" style="display:flex;justify-content:space-between"><span>0</span><span>5</span><span>10</span></div></div>';}
+function planRow(p,today,withSkip){return'<div class="row" style="gap:10px"><span style="flex:1;min-width:0;font-size:14px;line-height:1.5">'+esc(p.what)+'<br><span class="tiny"'+(p.date<today?' style="color:var(--amber)"':'')+'>'+dayLabel(p.date)+'</span></span><button type="button" class="chip" data-done="'+p.id+'" style="border-color:var(--sky);color:var(--sky)">やった</button>'+(withSkip?'<button type="button" class="chip" data-skip="'+p.id+'" style="border:0;color:var(--mute);padding:0 6px">見送る</button>':'')+'</div>';}
+function actView(){
+var s=act,isLog=actTab==='log',isAv=actTab==='avoid',plans=openPlans(),today=dstr();
+var h='<div class="stack skyui"><div><p class="eyebrow" style="color:var(--sky)">ACTIVITY</p><h1>小さく動く</h1><p class="lead">気分が上がるのを待ってから動くのではなく、少し動くと気分があとからついてくることがあります。やったことと、そのときの手ごたえを記録して、自分に合う行動を探します。</p></div>'+
+'<div class="tabs2" role="tablist" aria-label="行動の記録・予定・避けたこと" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" role="tab" class="s" id="tLog" aria-selected="'+isLog+'">記録する</button><button type="button" role="tab" class="s" id="tPlan" aria-selected="'+(actTab==='plan')+'">予定'+(plans.length?'（'+plans.length+'）':'')+'</button><button type="button" role="tab" class="s" id="tAv" aria-selected="'+isAv+'">避けたこと</button></div>';
+if(isLog&&s.saved){
+var a=s.saved;
+h+='<div class="card" style="border-radius:24px;padding:22px;display:flex;justify-content:space-around;text-align:center"><div><span class="num" style="font-size:44px;line-height:1;color:var(--sky)">'+a.mastery+'</span><br><span class="small">達成感</span></div><div><span class="num" style="font-size:44px;line-height:1;color:var(--sky)">'+a.pleasure+'</span><br><span class="small">楽しさ</span></div><div><span class="num" style="font-size:44px;line-height:1;color:var(--sky)">'+a.mood+'</span><br><span class="small">気分</span></div></div>'+
+'<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">記録しました。数字が低くても、動いたこと自体が練習になっています。記録がたまると、振り返りで「手ごたえのあった行動」が見えてきます。</p>'+
+'<div class="tiles" style="grid-template-columns:1fr 1fr"><button type="button" class="btn ghost" id="actAgain" style="border-color:var(--skyln);color:var(--ink)">もう一つ記録する</button><button type="button" class="btn sky" id="toPlan">次の予定を立てる</button></div>';
+}else if(isLog){
+var due=plans.filter(function(p){return p.date<=today;});
+if(due.length&&!s.planId)h+='<section class="card" style="display:flex;flex-direction:column;gap:4px;padding:14px 18px"><h2 style="font-size:13px">今日までの予定</h2>'+due.map(function(p){return planRow(p,today,false);}).join('')+'</section>';
+if(s.planId)h+='<p class="small" style="margin:0;color:var(--sky)">予定していた行動を記録します</p>';
+h+='<div><label class="f" for="actWhat"><span class="n" style="color:var(--sky)">01</span>何をした？</label><textarea id="actWhat" rows="2" placeholder="例：10分だけ近所を歩いた">'+esc(s.what)+'</textarea><p class="tiny" style="margin:6px 0 0">小さなことで大丈夫です。顔を洗った、返信を1通送った、も立派な行動です。</p></div>'+
+slider('actM','達成感（やりとげた感じ）',s.mastery,'02')+slider('actP','楽しさ',s.pleasure,'03')+slider('actD','いまの気分',s.mood,'04')+
+'<button type="button" class="btn sky" id="actSave">保存する</button>';
+}else if(isAv&&avDraft.saved){
+var v=avDraft.saved;
+h+='<div class="card" style="font-size:13px;line-height:1.8;display:flex;flex-direction:column;gap:12px">'+AV_FIELDS.map(function(f){return v[f[0]]?'<div><span class="small">'+esc(f[1])+'</span><br>'+nl(v[f[0]])+'</div>':'';}).join('')+'</div>'+
+'<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">書き出せました。避けたことに気づけたのは、それだけで一歩です。'+(v.alt?'考えた一歩は、予定に入れておくと動きやすくなります。':'')+'</p>'+
+'<div class="tiles" style="grid-template-columns:1fr 1fr"><button type="button" class="btn ghost" id="avAgain" style="border-color:var(--skyln);color:var(--ink)">もう一つ書く</button><button type="button" class="btn sky" id="avPlan">'+(v.alt?'一歩を予定に入れる':'予定を立てる')+'</button></div>';
+}else if(isAv){
+h+='<div class="card"><p style="margin:0 0 8px;font-size:13px;font-weight:700">避けることの仕組み</p><p style="margin:0;font-size:13px;line-height:1.8;color:var(--ink2)">気の重いことを避けたり先延ばしにしたりすると、その場ではほっとします。そのほっとした感じが、次も避けたくなる理由になります。自分を責めるためではなく、この仕組みに気づくために書きます。</p><p class="tiny" style="margin:10px 0 0">同じ心配ごとを頭の中でくり返し考え続けることも、動き出すのを先延ばしにする働きをしていることがあります。</p></div>'+
+AV_FIELDS.map(function(f,i){return'<div><label class="f" for="av'+i+'"><span class="n" style="color:var(--sky)">0'+(i+1)+'</span>'+esc(f[1])+'</label><textarea id="av'+i+'" data-av="'+f[0]+'" rows="2" placeholder="'+esc(f[2])+'">'+esc(avDraft[f[0]])+'</textarea></div>';}).join('')+
+'<button type="button" class="btn sky" id="avSave">保存する</button>';
+}else{
+h+='<div class="card"><p style="margin:0 0 8px;font-size:13px;font-weight:700">予定の立て方</p><ul class="plain"><li>5〜10分でできるくらいに、小さく具体的に</li><li>楽しいこと、やりとげた感じがすること、大事にしたいことにつながることを混ぜる</li><li>気分が乗らなくても、予定どおりに少しだけやってみる</li><li>避けていることへの小さな一歩も、予定にできます</li></ul></div>'+
+'<div><label class="f" for="planWhat"><span class="n" style="color:var(--sky)">01</span>やること</label><input type="text" id="planWhat" value="'+esc(planDraft.what)+'" placeholder="例：近所を10分歩く"><div class="chips" id="actEx" style="margin-top:8px">'+ACT_EX.map(function(t,i){return'<button type="button" class="chip" data-ex="'+i+'">'+esc(t)+'</button>';}).join('')+'</div></div>'+
+'<div><label class="f" for="planDate"><span class="n" style="color:var(--sky)">02</span>いつ</label><input type="date" id="planDate" min="'+today+'" value="'+(planDraft.date||today)+'"></div>'+
+'<button type="button" class="btn sky" id="planAdd">予定に入れる</button>';
+h+='<section><h2 style="margin-bottom:6px">これからの予定</h2>'+(plans.length?plans.map(function(p){return planRow(p,today,true);}).join(''):'<div class="empty">予定はまだありません。</div>')+'</section>';
+}
+h+='</div>';
+$('#app').innerHTML=h;
+$('#tLog').onclick=function(){actTab='log';render();};$('#tPlan').onclick=function(){actTab='plan';if(act.saved)act=newAct();if(avDraft.saved)avDraft=newAv();render();};$('#tAv').onclick=function(){actTab='avoid';if(act.saved)act=newAct();render();};
+$$('[data-done]').forEach(function(b){b.onclick=function(){var p=db.plans.filter(function(x){return x.id===b.dataset.done;})[0];if(!p)return;act=newAct();act.what=p.what;act.planId=p.id;actTab='log';render();window.scrollTo(0,0);};});
+$$('[data-skip]').forEach(function(b){b.onclick=function(){db.plans.forEach(function(x){if(x.id===b.dataset.skip)x.skipped=Date.now();});save();render();};});
+if(isAv&&avDraft.saved){$('#avAgain').onclick=function(){avDraft=newAv();render();};$('#avPlan').onclick=function(){planDraft={what:avDraft.saved.alt||'',date:''};avDraft=newAv();actTab='plan';render();window.scrollTo(0,0);};return;}
+if(isAv){$$('textarea[data-av]').forEach(function(t){t.oninput=function(){avDraft[t.dataset.av]=t.value;};});
+$('#avSave').onclick=function(){if(!avDraft.what.trim()){alert('避けたこと・先延ばしにしたことを書いてください。');$('#av0').focus();return;}var rec={id:uid(),ts:Date.now(),what:avDraft.what.trim(),short:avDraft.short.trim(),long:avDraft.long.trim(),alt:avDraft.alt.trim()};db.avoids.push(rec);save();avDraft=newAv();avDraft.saved=rec;render();window.scrollTo(0,0);};return;}
+if(isLog&&s.saved){$('#actAgain').onclick=function(){act=newAct();render();};$('#toPlan').onclick=function(){act=newAct();actTab='plan';render();};return;}
+if(isLog){
+var w=$('#actWhat');w.oninput=function(){s.what=w.value;};
+[['actM','mastery'],['actP','pleasure'],['actD','mood']].forEach(function(x){var r=$('#'+x[0]);r.oninput=function(){s[x[1]]=+r.value;$('#'+x[0]+'v').textContent=r.value;};});
+$('#actSave').onclick=function(){if(!s.what.trim()){alert('何をしたかを書いてください。');w.focus();return;}var rec={id:uid(),ts:Date.now(),what:s.what.trim(),mastery:s.mastery,pleasure:s.pleasure,mood:s.mood,planned:!!s.planId};db.acts.push(rec);if(s.planId)db.plans.forEach(function(x){if(x.id===s.planId)x.done=rec.ts;});save();act=newAct();act.saved=rec;render();window.scrollTo(0,0);};
+}else{
+var pw=$('#planWhat'),pd=$('#planDate');pw.oninput=function(){planDraft.what=pw.value;};pd.onchange=function(){planDraft.date=pd.value;};
+$$('#actEx .chip').forEach(function(b){b.onclick=function(){pw.value=planDraft.what=ACT_EX[+b.dataset.ex];};});
+$('#planAdd').onclick=function(){var t=pw.value.trim();if(!t){alert('やることを書いてください。');pw.focus();return;}db.plans.push({id:uid(),ts:Date.now(),what:t,date:pd.value||dstr(),done:null,skipped:null});var open=db.plans.filter(function(x){return!x.done&&!x.skipped;}),closed=db.plans.filter(function(x){return x.done||x.skipped;});if(closed.length>200)db.plans=open.concat(closed.slice(-200));save();planDraft={what:'',date:''};render();};
+}
 }
 
 /* ---------- 怒り ---------- */
@@ -247,14 +319,30 @@ if(s.phase==='done')$('#againA').onclick=function(){ang=newAng();render();};
 
 /* ---------- 振り返り ---------- */
 function history(){
-var isC=histTab==='col';
+var isC=histTab==='col',isA=histTab==='act';
 var h='<div class="stack"><div><p class="eyebrow">REVIEW</p><h1>振り返り</h1></div>'+
-'<div class="tabs2" role="tablist" aria-label="記録の種類"><button type="button" role="tab" class="c" id="tc" aria-selected="'+isC+'">コラム（'+db.columns.length+'）</button><button type="button" role="tab" class="a" id="ta" aria-selected="'+!isC+'">怒り（'+db.angers.length+'）</button></div>';
+'<div class="tabs2" role="tablist" aria-label="記録の種類" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" role="tab" class="c" id="tc" aria-selected="'+isC+'">コラム（'+db.columns.length+'）</button><button type="button" role="tab" class="s" id="tv" aria-selected="'+isA+'">行動（'+(db.acts.length+db.avoids.length)+'）</button><button type="button" role="tab" class="a" id="ta" aria-selected="'+(!isC&&!isA)+'">怒り（'+db.angers.length+'）</button></div>';
 if(isC){
 if(!db.columns.length)h+='<div class="empty">まだコラムはありません。<br><a href="#/column">コラムを書く →</a></div>';
 else{h+='<div style="display:flex;gap:16px" class="tiny"><span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:3px;background:#3A464C"></span>書く前</span><span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:3px;background:var(--mint)"></span>書いた後</span></div>';
 h+=db.columns.slice().reverse().map(function(c){return'<details class="entry"><summary><span style="display:flex;justify-content:space-between;align-items:baseline"><span class="tiny">'+fmt(c.ts)+(c.moods.length?' ・ '+esc(c.moods.join('・')):'')+'</span><span class="num" style="font-size:15px;color:var(--mint)">'+c.moodBefore+'→'+c.moodAfter+'</span></span><span style="font-size:15px;line-height:1.5;font-weight:500">'+esc(c.situation||'（無題）')+'</span><span class="bar"><i style="width:'+c.moodBefore+'%;background:#3A464C"></i></span><span class="bar"><i style="width:'+c.moodAfter+'%;background:var(--mint)"></i></span></summary>'+
 '<div class="body"><div><span class="k">はじめの考え（確信度 '+c.beliefAuto+'%）</span>'+nl(c.auto||'—')+'</div>'+(c.dist.length?'<div><span class="k">考え方のくせ</span>'+esc(c.dist.join(' ・ '))+'</div>':'')+'<div><span class="k">根拠</span>'+nl(c.evidence||'—')+'</div><div><span class="k">反証</span>'+nl(c.counter||'—')+'</div><div><span class="k">'+altLabel(c.altMode)+'（'+(c.altMode==='kind'?'しっくり度':'確信度')+' '+c.beliefAlt+'%）</span>'+nl(c.alt||'—')+'</div><button type="button" class="del" data-del="columns:'+c.id+'">この記録を削除</button></div></details>';}).join('');}
+}else if(isA){
+if(!db.acts.length&&!db.avoids.length)h+='<div class="empty">まだ行動の記録はありません。<br><a href="#/act" style="color:var(--sky)">やったことを記録する →</a></div>';
+else if(db.acts.length){
+var now=Date.now(),W=7*864e5,wk=function(a,b){return db.acts.filter(function(x){return now-x.ts>=a&&now-x.ts<b;});},w1=wk(0,W),w0=wk(W,2*W),avg=function(l){return l.length?String(Math.round(l.reduce(function(t,x){return t+x.mood;},0)/l.length*10)/10):'—';};
+h+='<section class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:13px">この1週間</h2><div style="display:flex;justify-content:space-around;text-align:center"><div><span class="num" style="font-size:30px;line-height:1.1;color:var(--sky)">'+w1.length+'</span><br><span class="tiny">記録した行動<br>（その前の週 '+w0.length+'）</span></div><div><span class="num" style="font-size:30px;line-height:1.1;color:var(--sky)">'+avg(w1)+'</span><br><span class="tiny">平均の気分<br>（その前の週 '+avg(w0)+'）</span></div></div><p class="tiny" style="margin:0">行動の練習の効果は、時間がたつと弱まりやすいと報告されています。記録が減ってきたら、手ごたえのあった行動をもう一度予定に入れてみてください。</p></section>';
+
+var grp={};db.acts.forEach(function(a){var k=a.what;if(!grp[k])grp[k]={n:0,m:0,p:0};grp[k].n++;grp[k].m+=a.mastery;grp[k].p+=a.pleasure;});
+var best=Object.keys(grp).map(function(k){var g=grp[k];return{k:k,n:g.n,m:g.m/g.n,p:g.p/g.n};}).sort(function(a,b){return(b.m+b.p)-(a.m+a.p)||b.n-a.n;}).slice(0,3);
+var planned=db.plans.filter(function(x){return x.done;}).length,skipped=db.plans.filter(function(x){return x.skipped;}).length;
+h+='<section class="card" style="display:flex;flex-direction:column;gap:4px"><h2 style="font-size:13px">手ごたえのあった行動</h2><p class="tiny" style="margin:0 0 4px">達成感と楽しさの合計が高い順。次の予定を立てるときの手がかりになります。</p>'+best.map(function(b){return'<div class="row" style="gap:10px"><span style="flex:1;min-width:0;font-size:14px;line-height:1.5">'+esc(b.k)+(b.n>1?'<span class="tiny">（'+b.n+'回）</span>':'')+'<br><span class="num tiny" style="color:var(--sky);font-size:12px">達成感 '+(Math.round(b.m*10)/10)+' ・ 楽しさ '+(Math.round(b.p*10)/10)+'</span></span><button type="button" class="chip" data-replan="'+esc(b.k)+'" style="border-color:var(--sky);color:var(--sky);white-space:nowrap">また予定に</button></div>';}).join('')+'</section>';
+if(planned||skipped)h+='<p class="small" style="margin:0">予定どおりにできた行動 <b class="num" style="color:var(--sky)">'+planned+'</b> 件 ・ 見送った予定 <b class="num">'+skipped+'</b> 件</p>';
+h+=db.acts.slice().reverse().map(function(a){return'<details class="entry"><summary><span style="display:flex;justify-content:space-between;align-items:baseline"><span class="tiny">'+fmt(a.ts)+(a.planned?' ・ 予定していた行動':'')+'</span><span class="num" style="font-size:13px;color:var(--sky)">気分 '+a.mood+'</span></span><span style="font-size:15px;line-height:1.5;font-weight:500">'+esc(a.what)+'</span></summary>'+
+'<div class="body"><div><span class="k">達成感</span>'+a.mastery+' / 10</div><div><span class="k">楽しさ</span>'+a.pleasure+' / 10</div><div><span class="k">いまの気分</span>'+a.mood+' / 10</div><button type="button" class="del" data-del="acts:'+a.id+'">この記録を削除</button></div></details>';}).join('');
+}
+if(db.avoids.length)h+='<section style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:13px">避けたことの記録</h2>'+db.avoids.slice().reverse().map(function(v){return'<details class="entry"><summary><span class="tiny">'+fmt(v.ts)+(v.alt?' ・ 代わりの一歩あり':'')+'</span><span style="font-size:15px;line-height:1.5;font-weight:500">'+esc(v.what)+'</span></summary><div class="body">'+AV_FIELDS.slice(1).map(function(f){return'<div><span class="k">'+esc(f[1])+'</span>'+nl(v[f[0]]||'—')+'</div>';}).join('')+'<button type="button" class="del" data-del="avoids:'+v.id+'">この記録を削除</button></div></details>';}).join('')+'</section>';
+
 }else{
 if(!db.angers.length)h+='<div class="empty">まだ怒りの記録はありません。<br><a href="#/anger" style="color:var(--amber)">怒りを記録する →</a></div>';
 else{var last=db.angers.slice(-7);
@@ -267,12 +355,13 @@ h+=db.angers.slice().reverse().map(function(a){return'<details class="entry"><su
 }
 h+='</div>';
 $('#app').innerHTML=h;
-$('#tc').onclick=function(){histTab='col';render();};$('#ta').onclick=function(){histTab='ang';render();};
+$('#tc').onclick=function(){histTab='col';render();};$('#tv').onclick=function(){histTab='act';render();};$('#ta').onclick=function(){histTab='ang';render();};
+$$('[data-replan]').forEach(function(b){b.onclick=function(){planDraft={what:b.dataset.replan,date:''};actTab='plan';if(act.saved)act=newAct();location.hash='#/act';};});
 $$('[data-del]').forEach(function(b){b.onclick=function(){if(!confirm('この記録を削除します。元に戻せません。よろしいですか？'))return;var p=b.dataset.del.split(':');db[p[0]]=db[p[0]].filter(function(x){return x.id!==p[1];});save();render();};});
 }
 
 /* ---------- ルーティング ---------- */
-var VIEWS={home:home,column:column,anger:anger,history:history};
+var VIEWS={home:home,column:column,act:actView,anger:anger,history:history};
 function route(){var r=(location.hash.replace(/^#\/?/,'')||'home');return VIEWS[r]?r:'home';}
 var last=null;
 function render(){
