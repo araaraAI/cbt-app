@@ -18,5 +18,8 @@
 - 治療や診断を行うものではありません。つらさが続くときや生活に支障が出ているときは、医療機関を頼ってください。
 - 内容は、厚生労働省の認知療法・認知行動療法マニュアルや、行動活性化、怒りへの心理療法、セルフコンパッション（自分への思いやり）の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。
 - いま、とても危ないと感じるときの連絡先を、ホームの下部などに置いています（ふだんは閉じています）。
-- 心の調子チェックは、WHO-5 精神的健康状態表（1998年版）の日本語版（粟田主一 訳, 2002年）を使っています。© Psychiatric Research Unit, WHO Collaborating Centre in Mental Health。WHO が [CC BY-NC-SA 3.0 IGO](https://www.who.int/publications/m/item/WHO-UCN-MSD-MHE-2024.01) で公開しています。日本語訳は WHO が作ったものではなく、WHO は訳の内容と正確さに責任を負いません。
+- 心の調子チェックは、WHO-5 精神的健康状態表（1998年版）の日本語版（粟田主一 訳, 2002年）を使っています。© Psychiatric Research Unit, WHO Collaborating Centre in Mental Health。
+  - 原典: World Health Organization. The World Health Organization-Five Well-Being Index (WHO-5). Geneva: World Health Organization; 2024. License: CC-BY-NC-SA 3.0 IGO（[ライセンスの条文](https://creativecommons.org/licenses/by-nc-sa/3.0/igo/)・[WHO の配布ページ](https://www.who.int/publications/m/item/WHO-UCN-MSD-MHE-2024.01)）
+  - 日本語訳は WHO が作ったものではなく、WHO は訳の内容と正確さに責任を負いません。英語版が正本です。
+  - このアプリでの変更: 用紙の記入例と注意書きを省きました。結果の説明は、用紙の解釈（13点未満、または0か1の回答があるときは、うつ病の調査票の実施をすすめる）を、医療機関への相談のすすめに言い換えています。
 - 記録は使っている端末のブラウザにだけ保存され、どこにも送信されません。
