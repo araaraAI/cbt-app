@@ -96,7 +96,7 @@ ul.plain{margin:0;padding-left:18px;font-size:13px;line-height:1.9;color:var(--i
 'use strict';
 var KEY='cbt-app-v1';
 var db=load();
-function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{columns:d.columns||[],angers:d.angers||[],moods:d.moods||[],acts:d.acts||[],plans:d.plans||[],avoids:d.avoids||[],checks:d.checks||[],guideSeen:!!d.guideSeen};}catch(e){return{columns:[],angers:[],moods:[],acts:[],plans:[],avoids:[],checks:[],guideSeen:false};}}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{columns:d.columns||[],angers:d.angers||[],moods:d.moods||[],acts:d.acts||[],plans:d.plans||[],avoids:d.avoids||[],checks:d.checks||[],who5:d.who5||[],guideSeen:!!d.guideSeen};}catch(e){return{columns:[],angers:[],moods:[],acts:[],plans:[],avoids:[],checks:[],who5:[],guideSeen:false};}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert('この端末に保存できませんでした。プライベートブラウズでは保存できないことがあります。');}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function nl(s){return esc(s).replace(/\n/g,'<br>');}
@@ -170,13 +170,14 @@ var h='<div class="stack">'+
 '<div class="tiles"><a class="tile mint" href="#/column">'+svg('column',26)+'<div style="display:flex;flex-direction:column;gap:6px"><b>コラムを書く</b><span>気持ちが動いた場面を7つの欄で整理</span></div></a>'+
 '<a class="tile amber" href="#/anger">'+svg('anger',26,'#F0A35E')+'<div style="display:flex;flex-direction:column;gap:6px"><b>イライラ<wbr>している</b><span>まず落ち着いてから、怒りを記録</span></div></a>'+
 '<a class="tile sky" href="#/act">'+svg('act',26,'#9EB7F2')+'<div style="display:flex;flex-direction:column;gap:2px"><b>小さく動く</b><span>'+(function(){var n=openPlans().filter(function(p){return p.date<=dstr();}).length;if(n)return'今日までの予定が '+n+' 件あります';var la=db.acts.length?db.acts[db.acts.length-1].ts:0,gap=la?Math.floor((new Date(dstr()+'T00:00')-new Date(dstr(new Date(la))+'T00:00'))/864e5):0;return gap>=4?'前回の記録から '+gap+' 日たちました。小さな行動を1つ、どうでしょう':'やったことの記録と、小さな予定づくり';})()+'</span></div></a></div>'+
+(checkDue()?'<a class="row" href="#/who5" style="border:0;padding:4px 0"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:700">2週間ごとの心の調子チェック（5問・1分）</span><span class="small">'+(lastW5()?'前回から '+Math.floor((Date.now()-lastW5().ts)/864e5)+' 日たちました':'この2週間の心の調子を、点数でふり返ります')+'</span></span><span style="color:var(--mint);font-size:20px">→</span></a>':'')+
 '<section><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h2>最近の記録</h2>'+(recent.length?'<a href="#/history" class="small" style="color:var(--mint)">すべて見る</a>':'')+'</div>'+
 (recent.length?recent.map(function(r){return'<a class="row" href="#/history"><span style="width:8px;height:8px;border-radius:4px;background:'+(r.kind==='col'?'var(--mint)':r.kind==='act'?'var(--sky)':'var(--amber)')+'"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.title||'（無題）')+'</span><span class="tiny">'+fmt(r.ts)+' ・ '+esc(r.meta)+'</span></span><span class="num" style="font-size:15px;color:'+(r.kind==='col'?'var(--mint)':'var(--amber)')+'">'+r.delta+'</span></a>';}).join(''):'<div class="empty">まだ記録はありません。<br>気持ちが動いたときのコラム、やったことの記録、怒りの記録から、書きやすいものを試してみてください。</div>')+
 '</section>'+
 '<section style="display:flex;flex-direction:column;gap:6px"><a href="#/guide" class="small" style="color:var(--mint);margin-bottom:6px">このアプリの考え方と使い方</a>'+sosBox(false)+'<p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、行動活性化、怒りへの心理療法、セルフコンパッション（自分への思いやり）の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では、記録を他の人に見られる可能性があります。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>'+
 '</div>';
 $('#app').innerHTML=h;
-$('#wipe').onclick=function(){if(!confirm('コラム・行動・怒りの記録と予定、気分を、この端末からすべて削除します。元に戻せません。よろしいですか？'))return;localStorage.removeItem(KEY);db=load();col=newCol();ang=newAng();act=newAct();avDraft=newAv();skipId=null;skipDone=null;planDraft={what:'',date:'',when:''};render();};
+$('#wipe').onclick=function(){if(!confirm('コラム・行動・怒りの記録と予定、気分、心の調子チェックの回答を、この端末からすべて削除します。元に戻せません。よろしいですか？'))return;localStorage.removeItem(KEY);db=load();col=newCol();ang=newAng();act=newAct();avDraft=newAv();skipId=null;skipDone=null;planDraft={what:'',date:'',when:''};render();};
 $$('#mood button').forEach(function(b){b.onclick=function(){var v=+b.dataset.m;db.moods.push({ts:Date.now(),v:v});if(db.moods.length>400)db.moods=db.moods.slice(-400);save();$$('#mood button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});$('#moodNote').textContent='今日は「'+labels[v].replace('\n','')+'」を記録しています';};});
 }
 
@@ -354,7 +355,7 @@ return'<section class="card" style="display:flex;flex-direction:column;gap:12px"
 '<p class="tiny" style="margin:0">ホームで付けた気分です。日によって上下するのは自然なことです。「つらい」の日が2週間以上続くときは、医療機関への相談も考えてみてください。</p></section>';}
 function history(){
 var isC=histTab==='col',isA=histTab==='act';
-var h='<div class="stack"><div><p class="eyebrow">REVIEW</p><h1>振り返り</h1></div>'+moodChart()+
+var h='<div class="stack"><div><p class="eyebrow">REVIEW</p><h1>振り返り</h1></div>'+moodChart()+who5List()+
 '<div class="tabs2" role="tablist" aria-label="記録の種類" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" role="tab" class="c" id="tc" aria-selected="'+isC+'">コラム（'+db.columns.length+'）</button><button type="button" role="tab" class="s" id="tv" aria-selected="'+isA+'">行動（'+(db.acts.length+db.avoids.length)+'）</button><button type="button" role="tab" class="a" id="ta" aria-selected="'+(!isC&&!isA)+'">怒り（'+db.angers.length+'）</button></div>';
 if(isC){
 if(!db.columns.length)h+='<div class="empty">まだコラムはありません。<br><a href="#/column">コラムを書く →</a></div>';
@@ -413,8 +414,36 @@ function syncLv(s){if(!s.moods.length)return;s.moods.forEach(function(m){if(s.lv
 function lvList(moods,lv,la){return moods.filter(function(m){return lv&&lv[m]!=null;}).map(function(m){return esc(m)+' '+lv[m]+'%'+(la&&la[m]!=null?' → '+la[m]+'%':'');}).join('、');}
 function lvSliders(moods,vals){return moods.map(function(m,i){return'<div class="card" style="padding:14px 18px"><div style="display:flex;justify-content:space-between;align-items:baseline"><label for="lv'+i+'" class="small">'+esc(m)+'</label><span class="num" id="lvv'+i+'" style="font-size:26px;color:var(--mint)">'+vals[m]+'%</span></div><input id="lv'+i+'" data-lv="'+i+'" type="range" min="0" max="100" step="5" value="'+vals[m]+'"><div class="num tiny" style="display:flex;justify-content:space-between"><span>0</span><span>50</span><span>100</span></div></div>';}).join('');}
 
-/* 質問票（D-013 案F）は、日本語版の転載が禁じられているため外した（D-014） */
-function checkDue(){return false;}
+/* 質問票（D-013 案F）の PHQ-9 日本語版は転載が禁じられているため外した（D-014） */
+/* ---------- 心の調子チェック WHO-5（D-015） ---------- */
+/* 設問文・選択肢・採点・解釈は、WHO が配布する日本語版（粟田主一 訳, 2002）のとおり。CC BY-NC-SA 3.0 IGO */
+var W5=['明るく，楽しい気分で過ごした。','落ち着いた、リラックスした気分で過ごした。','意欲的で，活動的に過ごした。','ぐっすりと休め，気持ちよくめざめた。','日常生活の中に，興味のあることがたくさんあった。'];
+var W5_A=[[5,'いつも'],[4,'ほとんどいつも'],[3,'半分以上の期間を'],[2,'半分以下の期間を'],[1,'ほんのたまに'],[0,'まったくない']];
+var W5_SRC='<p class="tiny" style="margin:0;line-height:1.7">WHO-5 精神的健康状態表（1998年版）の日本語版（粟田主一 訳, 2002年）を使っています。© Psychiatric Research Unit, WHO Collaborating Centre in Mental Health。WHO が <a href="https://www.who.int/publications/m/item/WHO-UCN-MSD-MHE-2024.01" target="_blank" rel="noopener" style="color:var(--mint)">CC BY-NC-SA 3.0 IGO</a> で公開しています。日本語訳は WHO が作ったものではなく、WHO は訳の内容と正確さに責任を負いません。</p>';
+function w5Low(c){return c.raw<13||c.a.some(function(v){return v<=1;});}
+function lastW5(){return db.who5.length?db.who5[db.who5.length-1]:null;}
+function checkDue(){var c=lastW5();return!c||Date.now()-c.ts>=14*864e5;}
+var w5={a:[null,null,null,null,null],saved:null};
+function who5View(){
+var h='<div class="stack"><div><p class="eyebrow">CHECK</p><h1>2週間ごとの心の調子チェック</h1><p class="lead">この2週間の心の調子を、5つの質問でふり返ります（WHO-5）。点数が高いほど、調子が良いことを示します。診断のためのものではありません。</p></div>';
+if(w5.saved){var c=w5.saved,prev=db.who5.length>1?db.who5[db.who5.length-2]:null,low=w5Low(c);
+h+='<div class="card" style="border-radius:24px;padding:22px;display:flex;flex-direction:column;align-items:center;gap:6px"><span class="num" style="font-size:56px;line-height:1;color:var(--mint)">'+c.raw+'</span><span class="small">25点中（100点に直すと '+c.raw*4+' 点）</span></div>'+
+(low?'<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">心の調子が低めであることを示す結果です（合計が13点未満、または「ほんのたまに」「まったくない」と答えた質問があるとき）。この状態が続くときは、気分の落ち込みについて、医療機関で相談してみることを考えてください。</p>':'<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">低めのサイン（合計が13点未満、または「ほんのたまに」「まったくない」と答えた質問がある）は、出ていません。</p>')+
+(prev?'<p class="small" style="margin:0;line-height:1.8">前回（'+fmt(prev.ts)+'）は '+prev.raw+' 点（100点に直すと '+prev.raw*4+' 点）でした。100点に直した点数で10点以上の差が、意味のある変化の目安とされています。</p>':'<p class="small" style="margin:0;line-height:1.8">2週間後にもう一度答えると、変化が見えてきます。</p>')+
+(low?sosBox(false):'')+W5_SRC+
+'<div class="tiles" style="grid-template-columns:1fr 1fr"><a class="btn ghost" href="#/history">振り返りを見る</a><a class="btn mint" href="#/home">ホームへ</a></div>';
+}else{
+h+='<p style="margin:0;font-size:14px;line-height:1.7">以下の 5 つの各項目について、最近 2 週間のあなたの状態に最も近いものに印をつけてください．</p><p style="margin:0;font-size:14px;font-weight:700">最近2週間，私は・・</p>'+
+W5.map(function(q,i){return'<div class="card" style="display:flex;flex-direction:column;gap:10px;padding:14px 16px"><p style="margin:0;font-size:14px;line-height:1.7"><span class="num" style="color:var(--mint);margin-right:6px">'+(i+1)+'</span>'+esc(q)+'</p><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" data-q="'+i+'">'+W5_A.map(function(a){return'<button type="button" data-v="'+a[0]+'" aria-pressed="'+(w5.a[i]===a[0])+'" style="height:44px">'+a[1]+'</button>';}).join('')+'</div></div>';}).join('')+
+'<button type="button" class="btn mint" id="w5Save">保存する</button>'+W5_SRC;}
+h+='</div>';
+$('#app').innerHTML=h;
+if(w5.saved)return;
+$$('.seg[data-q] button').forEach(function(b){b.onclick=function(){var q=+b.parentNode.dataset.q;w5.a[q]=+b.dataset.v;$$('.seg[data-q="'+q+'"] button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});};});
+$('#w5Save').onclick=function(){var miss=w5.a.indexOf(null);if(miss>=0){alert((miss+1)+'番目の質問に、まだ答えていません。');$('.seg[data-q="'+miss+'"]').scrollIntoView({block:'center'});return;}
+var rec={id:uid(),ts:Date.now(),a:w5.a.slice(),raw:w5.a.reduce(function(x,y){return x+y;},0)};db.who5.push(rec);save();w5={a:[null,null,null,null,null],saved:rec};render();window.scrollTo(0,0);};
+}
+function who5List(){if(!db.who5.length)return'';return'<section class="card" style="display:flex;flex-direction:column;gap:4px"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:13px">心の調子（WHO-5）</h2><a href="#/who5" class="small" style="color:var(--mint)">'+(checkDue()?'答える':'もう一度答える')+'</a></div>'+db.who5.slice(-6).reverse().map(function(c){return'<div class="row" style="gap:10px;padding:10px 0"><span class="tiny" style="width:44px">'+fmt(c.ts)+'</span><span class="num" style="font-size:18px;color:var(--mint);width:28px">'+c.raw+'</span><span class="small" style="flex:1">25点中'+(w5Low(c)?' ・ 低めのサイン':'')+'</span><button type="button" class="del" data-del="who5:'+c.id+'" style="margin:0">削除</button></div>';}).join('')+'<p class="tiny" style="margin:4px 0 0">点数が高いほど調子が良いことを示します。診断ではありません。</p></section>';}
 
 /* ---------- 使い方（心理教育） ---------- */
 function guide(){
@@ -440,19 +469,20 @@ start('#/column','var(--mint)','気持ちが大きく動いた場面を、少し
 start('#/anger','var(--amber)','いま、カッとしているとき','「イライラしている」へ。書く前に、まず体を落ち着かせます。')+
 '</section>'+
 '<section class="card stack" style="gap:10px"><h2>4. 続けるために</h2>'+
-'<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.9"><li>ホームで、1日1回、気分をタップします。振り返りで、2週間の流れが見られます</li><li>記録は、週に数回でも十分です。うまく書けなくても、書き出すこと自体が練習になります</li><li>書いているうちに、かえってつらくなるときは、途中でやめて大丈夫です</li><li>同じ心配について、安心するために何度もコラムを書いているときは、書くより、行動で小さく試すほうが合うことがあります</li><li>つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください</li></ul></section>'+sosBox(false)+
+'<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.9"><li>ホームで、1日1回、気分をタップします。振り返りで、2週間の流れが見られます</li><li>記録は、週に数回でも十分です。うまく書けなくても、書き出すこと自体が練習になります</li><li>書いているうちに、かえってつらくなるときは、途中でやめて大丈夫です</li><li>2週間に1回、5つの質問で心の調子をふり返れます（ホームに案内が出ます）</li><li>同じ心配について、安心するために何度もコラムを書いているときは、書くより、行動で小さく試すほうが合うことがあります</li><li>つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください</li></ul></section>'+sosBox(false)+
 '<a class="btn ghost" href="#/home">ホームへ</a></div>';
 $('#app').innerHTML=h;
 }
 
 /* ---------- ルーティング ---------- */
-var VIEWS={home:home,column:column,act:actView,anger:anger,history:history,guide:guide};
+var VIEWS={home:home,column:column,act:actView,anger:anger,history:history,guide:guide,who5:who5View};
 function route(){var r=(location.hash.replace(/^#\/?/,'')||'home');return VIEWS[r]?r:'home';}
 var last=null;
 function render(){
 if(timer){clearInterval(timer);timer=null;}
 var r=route();
 if(r==='anger'&&ang.phase==='cool'&&last!=='anger'){ang.tick=0;}
+if(r==='who5'&&last!=='who5')w5={a:[null,null,null,null,null],saved:null};
 VIEWS[r]();
 $('#tabs').innerHTML=TABS.map(function(t){return'<a href="#/'+t[0]+'"'+(t[0]===r?' aria-current="page"':'')+'>'+svg(t[0])+t[1]+'</a>';}).join('');
 if(r!==last)window.scrollTo(0,0);
