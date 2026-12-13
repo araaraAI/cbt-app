@@ -399,9 +399,9 @@ $$('[data-del]').forEach(function(b){b.onclick=function(){if(!confirm('この記
 /* ---------- 危ないとき（D-013） ---------- */
 function sosBox(open,lead){return'<details class="card"'+(open?' open':'')+' style="padding:14px 18px;border:1px solid var(--line2)"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--ink2)">いま、とても危ないと感じるとき</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;font-size:13px;line-height:1.8;color:var(--ink2)">'+(lead?'<p style="margin:0">'+lead+'</p>':'')+
 '<p style="margin:0">死にたい気持ちが強いとき、自分や誰かを傷つけてしまいそうなときは、記録より先に、人の助けを借りてください。一人で抱えなくて大丈夫です。</p>'+
-'<ul style="margin:0;padding-left:1.2em"><li>命の危険・けがのとき: <a href="tel:119" style="color:var(--mint)">119</a>（救急）、<a href="tel:110" style="color:var(--mint)">110</a>（警察）</li><li>#いのちSOS <a href="tel:0120061338" style="color:var(--mint)">0120-061-338</a>（24時間・無料）</li><li>よりそいホットライン <a href="tel:0120279338" style="color:var(--mint)">0120-279-338</a>（24時間・無料）</li></ul>'+
+'<ul style="margin:0;padding-left:1.2em"><li>命の危険・けがのとき: <a href="tel:119" style="color:var(--mint)">119</a>（救急）、<a href="tel:110" style="color:var(--mint)">110</a>（警察）</li><li>#いのちSOS <a href="tel:0120061338" style="color:var(--mint)">0120-061-338</a>（24時間・無料）</li><li>よりそいホットライン <a href="tel:0120279338" style="color:var(--mint)">0120-279-338</a>（24時間・無料。福島県からは <a href="tel:0120279226" style="color:var(--mint)">0120-279-226</a>）</li></ul>'+
 '<a href="https://www.mhlw.go.jp/mamorouyokokoro/" target="_blank" rel="noopener" style="color:var(--mint)">ほかの相談先・SNS相談を探す（厚生労働省 まもろうよ こころ）→</a>'+
-'<p class="tiny" style="margin:0">番号と受付時間は、2026年12月11日に公式サイトで確認しました。変わることがあります。</p></div></details>';}
+'<p class="tiny" style="margin:0">番号と受付時間は、2026年12月13日に公式サイトで確認しました。変わることがあります。</p></div></details>';}
 
 /* ---------- 同じ考えのくり返し（D-013） ---------- */
 function bigr(t){t=String(t||'').replace(/[\s、。，．,.!！?？「」『』（）()・…ー〜]/g,'');var o={};for(var i=0;i<t.length-1;i++)o[t.substr(i,2)]=1;return o;}
