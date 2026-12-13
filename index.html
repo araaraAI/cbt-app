@@ -95,7 +95,7 @@ ul.plain{margin:0;padding-left:18px;font-size:13px;line-height:1.9;color:var(--i
 'use strict';
 var KEY='cbt-app-v1';
 var db=load();
-function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{columns:d.columns||[],angers:d.angers||[],moods:d.moods||[],acts:d.acts||[],plans:d.plans||[],avoids:d.avoids||[]};}catch(e){return{columns:[],angers:[],moods:[],acts:[],plans:[],avoids:[]};}}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{columns:d.columns||[],angers:d.angers||[],moods:d.moods||[],acts:d.acts||[],plans:d.plans||[],avoids:d.avoids||[],guideSeen:!!d.guideSeen};}catch(e){return{columns:[],angers:[],moods:[],acts:[],plans:[],avoids:[],guideSeen:false};}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert('この端末に保存できませんでした。プライベートブラウズでは保存できないことがあります。');}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function nl(s){return esc(s).replace(/\n/g,'<br>');}
@@ -162,13 +162,14 @@ var h='<div class="stack">'+
 '</div>'+
 '<section class="stack" style="gap:12px"><h2>いまの気分</h2><div class="seg" id="mood">'+labels.map(function(l,i){return'<button type="button" data-m="'+i+'" aria-pressed="'+(today&&today.v===i)+'">'+l+'</button>';}).join('')+'</div>'+
 '<p class="small" id="moodNote" style="margin:0">'+(today?'今日は「'+labels[today.v].replace('\n','')+'」を記録しています':'タップして、いまの気分に近いものを選びます')+'</p></section>'+
+(db.guideSeen?'':'<a class="card" href="#/guide" style="display:flex;align-items:center;gap:14px;border:1px solid var(--line2)"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><b style="font-size:15px">はじめての方へ</b><span class="small">気分と考えのつながりと、始め方（1分）</span></span><span style="color:var(--mint);font-size:20px">→</span></a>')+
 '<div class="tiles"><a class="tile mint" href="#/column">'+svg('column',26)+'<div style="display:flex;flex-direction:column;gap:6px"><b>コラムを書く</b><span>気持ちが動いた場面を7つの欄で整理</span></div></a>'+
 '<a class="tile amber" href="#/anger">'+svg('anger',26,'#F0A35E')+'<div style="display:flex;flex-direction:column;gap:6px"><b>イライラ<wbr>している</b><span>まず落ち着いてから、怒りを記録</span></div></a>'+
 '<a class="tile sky" href="#/act">'+svg('act',26,'#9EB7F2')+'<div style="display:flex;flex-direction:column;gap:2px"><b>小さく動く</b><span>'+(function(){var n=openPlans().filter(function(p){return p.date<=dstr();}).length;if(n)return'今日までの予定が '+n+' 件あります';var la=db.acts.length?db.acts[db.acts.length-1].ts:0,gap=la?Math.floor((new Date(dstr()+'T00:00')-new Date(dstr(new Date(la))+'T00:00'))/864e5):0;return gap>=4?'前回の記録から '+gap+' 日たちました。小さな行動を1つ、どうでしょう':'やったことの記録と、小さな予定づくり';})()+'</span></div></a></div>'+
 '<section><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h2>最近の記録</h2>'+(recent.length?'<a href="#/history" class="small" style="color:var(--mint)">すべて見る</a>':'')+'</div>'+
 (recent.length?recent.map(function(r){return'<a class="row" href="#/history"><span style="width:8px;height:8px;border-radius:4px;background:'+(r.kind==='col'?'var(--mint)':r.kind==='act'?'var(--sky)':'var(--amber)')+'"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.title||'（無題）')+'</span><span class="tiny">'+fmt(r.ts)+' ・ '+esc(r.meta)+'</span></span><span class="num" style="font-size:15px;color:'+(r.kind==='col'?'var(--mint)':'var(--amber)')+'">'+r.delta+'</span></a>';}).join(''):'<div class="empty">まだ記録はありません。<br>気持ちが動いたときのコラム、やったことの記録、怒りの記録から、書きやすいものを試してみてください。</div>')+
 '</section>'+
-'<section style="display:flex;flex-direction:column;gap:6px"><p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、行動活性化、怒りへの心理療法、セルフコンパッション（自分への思いやり）の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では、記録を他の人に見られる可能性があります。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>'+
+'<section style="display:flex;flex-direction:column;gap:6px"><a href="#/guide" class="small" style="color:var(--mint);margin-bottom:6px">このアプリの考え方と使い方</a><p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、行動活性化、怒りへの心理療法、セルフコンパッション（自分への思いやり）の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では、記録を他の人に見られる可能性があります。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>'+
 '</div>';
 $('#app').innerHTML=h;
 $('#wipe').onclick=function(){if(!confirm('コラム・行動・怒りの記録と予定、気分を、この端末からすべて削除します。元に戻せません。よろしいですか？'))return;localStorage.removeItem(KEY);db=load();col=newCol();ang=newAng();act=newAct();avDraft=newAv();render();};
@@ -372,8 +373,37 @@ $$('[data-replan]').forEach(function(b){b.onclick=function(){planDraft={what:b.d
 $$('[data-del]').forEach(function(b){b.onclick=function(){if(!confirm('この記録を削除します。元に戻せません。よろしいですか？'))return;var p=b.dataset.del.split(':');db[p[0]]=db[p[0]].filter(function(x){return x.id!==p[1];});save();render();};});
 }
 
+/* ---------- 使い方（心理教育） ---------- */
+function guide(){
+if(!db.guideSeen){db.guideSeen=true;save();}
+var box=function(t,c){return'<div style="border:1px solid '+c+';border-radius:14px;padding:10px 12px;text-align:center;font-size:13px;line-height:1.6">'+t+'</div>';};
+var arrow='<div style="text-align:center;color:var(--sub);font-size:14px;line-height:1">↓</div>';
+var start=function(href,c,t,d){return'<a class="row" href="'+href+'" style="align-items:flex-start"><span style="width:8px;height:8px;border-radius:4px;margin-top:8px;background:'+c+'"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:14px">'+t+'</b><span class="small">'+d+'</span></span></a>';};
+var h='<div class="stack"><div><p class="eyebrow">GUIDE</p><h1>考え方と使い方</h1></div>'+
+'<section class="card stack" style="gap:12px"><h2>1. 気分は、出来事の「受け取り方」で変わる</h2>'+
+'<p class="small" style="margin:0;line-height:1.8">友人にメッセージを送って、半日たっても返事がないとします。</p>'+
+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+'<div class="stack" style="gap:6px">'+box('<span class="tiny">考え</span><br>嫌われたのかも','var(--amber)')+arrow+box('<span class="tiny">気分・体・行動</span><br>不安、胸が重い<br>何度もスマホを見る','var(--amber)')+'</div>'+
+'<div class="stack" style="gap:6px">'+box('<span class="tiny">考え</span><br>忙しいのかな','var(--mint)')+arrow+box('<span class="tiny">気分・体・行動</span><br>気にならない<br>用事を続ける','var(--mint)')+'</div></div>'+
+'<p class="small" style="margin:0;line-height:1.8">同じ出来事でも、そのとき頭に浮かんだ考えによって、気分も体の反応も行動も変わります。認知行動療法（CBT）は、このつながりに目を向けて、考えと行動の両方から、つらさを和らげていく方法です。</p>'+
+'<p class="small" style="margin:0;line-height:1.8">浮かんだ考えは、事実とは限りません。ただし、あなたの感じ方が「間違っている」という意味でもありません。つらい場面ではだれでも、考えが偏りやすくなります。コラムは、その考えを責めずに、ほかの見方がないかを確かめる練習です。</p></section>'+
+'<section class="card stack" style="gap:12px"><h2>2. 悪い流れは、どこからでもほどける</h2>'+
+'<p class="small" style="margin:0;line-height:1.8">考え・気分・体・行動は、互いに強め合います。たとえば、落ち込む → 出かけなくなる → 楽しいことや手ごたえのあることが減る → さらに落ち込む、という流れです。</p>'+
+'<p class="small" style="margin:0;line-height:1.8">逆に言えば、どこか1か所が変われば、流れはゆるみます。このアプリには、3つの入口があります。</p>'+
+'<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.9"><li><b>考えから</b>: コラムを書く</li><li><b>行動から</b>: 小さく動く</li><li><b>体から</b>: 怒りのときの、ゆっくりした呼吸</li></ul></section>'+
+'<section class="card stack" style="gap:10px"><h2>3. どこから始める？</h2>'+
+start('#/act','var(--sky)','落ち込みが強く、考えるのもおっくうなとき','「小さく動く」から。気分が晴れるのを待たずに、小さな行動を先にするほうが取り組みやすいことが多いとされています。')+
+start('#/column','var(--mint)','気持ちが大きく動いた場面を、少し落ち着いて振り返れるとき','「コラムを書く」へ。その場面で浮かんだ考えを、7つの欄で整理します。')+
+start('#/anger','var(--amber)','いま、カッとしているとき','「イライラしている」へ。書く前に、まず体を落ち着かせます。')+
+'</section>'+
+'<section class="card stack" style="gap:10px"><h2>4. 続けるために</h2>'+
+'<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.9"><li>ホームで、1日1回、気分をタップします。振り返りで、2週間の流れが見られます</li><li>記録は、週に数回でも十分です。うまく書けなくても、書き出すこと自体が練習になります</li><li>書いているうちに、かえってつらくなるときは、途中でやめて大丈夫です</li><li>つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください</li></ul></section>'+
+'<a class="btn ghost" href="#/home">ホームへ</a></div>';
+$('#app').innerHTML=h;
+}
+
 /* ---------- ルーティング ---------- */
-var VIEWS={home:home,column:column,act:actView,anger:anger,history:history};
+var VIEWS={home:home,column:column,act:actView,anger:anger,history:history,guide:guide};
 function route(){var r=(location.hash.replace(/^#\/?/,'')||'home');return VIEWS[r]?r:'home';}
 var last=null;
 function render(){
