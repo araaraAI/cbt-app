@@ -95,14 +95,16 @@ ul.plain{margin:0;padding-left:18px;font-size:13px;line-height:1.9;color:var(--i
 (function(){
 'use strict';
 var KEY='cbt-app-v1';
+var loadBroken=false;
 var db=load();
-function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'{}');return{columns:d.columns||[],angers:d.angers||[],moods:d.moods||[],acts:d.acts||[],plans:d.plans||[],avoids:d.avoids||[],checks:d.checks||[],who5:d.who5||[],guideSeen:!!d.guideSeen};}catch(e){return{columns:[],angers:[],moods:[],acts:[],plans:[],avoids:[],checks:[],who5:[],guideSeen:false};}}
+/* 読めないデータは別のキーに退避してから空で始める。退避しないと次の保存で上書きされる */
+function load(){var raw=null;try{raw=localStorage.getItem(KEY);var d=JSON.parse(raw||'{}');return{columns:d.columns||[],angers:d.angers||[],moods:d.moods||[],acts:d.acts||[],plans:d.plans||[],avoids:d.avoids||[],checks:d.checks||[],who5:d.who5||[],guideSeen:!!d.guideSeen};}catch(e){if(raw){try{localStorage.setItem(KEY+'-broken-'+Date.now(),raw);}catch(_){}}loadBroken=true;return{columns:[],angers:[],moods:[],acts:[],plans:[],avoids:[],checks:[],who5:[],guideSeen:false};}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert('この端末に保存できませんでした。プライベートブラウズでは保存できないことがあります。');}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function nl(s){return esc(s).replace(/\n/g,'<br>');}
 function $(s,r){return(r||document).querySelector(s);}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
-function fmt(ts){var d=new Date(ts);return(d.getMonth()+1)+'.'+('0'+d.getDate()).slice(-2);}
+function fmt(ts){var d=new Date(ts);return(d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'.':'')+(d.getMonth()+1)+'.'+('0'+d.getDate()).slice(-2);}
 function pad(n){return('0'+n).slice(-2);}
 function dstr(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function dayLabel(ds){var t=dstr(),tm=new Date();tm.setDate(tm.getDate()+1);if(ds===t)return'今日';if(ds===dstr(tm))return'明日';var p=ds.split('-');return(+p[1])+'.'+p[2]+(ds<t?'（過ぎた予定）':'');}
@@ -177,7 +179,7 @@ var h='<div class="stack">'+
 '<section style="display:flex;flex-direction:column;gap:6px"><a href="#/guide" class="small" style="color:var(--mint);margin-bottom:6px">このアプリの考え方と使い方</a>'+sosBox(false)+'<p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、行動活性化、怒りへの心理療法、セルフコンパッション（自分への思いやり）の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では、記録を他の人に見られる可能性があります。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>'+
 '</div>';
 $('#app').innerHTML=h;
-$('#wipe').onclick=function(){if(!confirm('コラム・行動・怒りの記録と予定、気分、心の調子チェックの回答を、この端末からすべて削除します。元に戻せません。よろしいですか？'))return;localStorage.removeItem(KEY);db=load();col=newCol();ang=newAng();act=newAct();avDraft=newAv();skipId=null;skipDone=null;planDraft={what:'',date:'',when:''};render();};
+$('#wipe').onclick=function(){if(!confirm('コラム・行動・怒りの記録と予定、気分、心の調子チェックの回答を、この端末からすべて削除します。元に戻せません。よろしいですか？'))return;Object.keys(localStorage).forEach(function(k){if(k===KEY||k.indexOf(KEY+'-broken-')===0)localStorage.removeItem(k);});db=load();col=newCol();ang=newAng();act=newAct();avDraft=newAv();skipId=null;skipDone=null;planDraft={what:'',date:'',when:''};render();};
 $$('#mood button').forEach(function(b){b.onclick=function(){var v=+b.dataset.m;db.moods.push({ts:Date.now(),v:v});if(db.moods.length>400)db.moods=db.moods.slice(-400);save();$$('#mood button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});$('#moodNote').textContent='今日は「'+labels[v].replace('\n','')+'」を記録しています';};});
 }
 
@@ -443,7 +445,7 @@ $$('.seg[data-q] button').forEach(function(b){b.onclick=function(){var q=+b.pare
 $('#w5Save').onclick=function(){var miss=w5.a.indexOf(null);if(miss>=0){alert((miss+1)+'番目の質問に、まだ答えていません。');$('.seg[data-q="'+miss+'"]').scrollIntoView({block:'center'});return;}
 var rec={id:uid(),ts:Date.now(),a:w5.a.slice(),raw:w5.a.reduce(function(x,y){return x+y;},0)};db.who5.push(rec);save();w5={a:[null,null,null,null,null],saved:rec};render();window.scrollTo(0,0);};
 }
-function who5List(){if(!db.who5.length)return'';return'<section class="card" style="display:flex;flex-direction:column;gap:4px"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:13px">心の調子（WHO-5）</h2><a href="#/who5" class="small" style="color:var(--mint)">'+(checkDue()?'答える':'もう一度答える')+'</a></div>'+db.who5.slice(-6).reverse().map(function(c){return'<div class="row" style="gap:10px;padding:10px 0"><span class="tiny" style="width:44px">'+fmt(c.ts)+'</span><span class="num" style="font-size:18px;color:var(--mint);width:28px">'+c.raw+'</span><span class="small" style="flex:1">25点中'+(w5Low(c)?' ・ 低めのサイン':'')+'</span><button type="button" class="del" data-del="who5:'+c.id+'" style="margin:0">削除</button></div>';}).join('')+'<p class="tiny" style="margin:4px 0 0">点数が高いほど調子が良いことを示します。診断ではありません。</p></section>';}
+function who5List(){if(!db.who5.length)return'';return'<section class="card" style="display:flex;flex-direction:column;gap:4px"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:13px">心の調子（WHO-5）</h2><a href="#/who5" class="small" style="color:var(--mint)">'+(checkDue()?'答える':'もう一度答える')+'</a></div>'+db.who5.slice(-6).reverse().map(function(c){return'<div class="row" style="gap:10px;padding:10px 0"><span class="tiny" style="min-width:44px;white-space:nowrap">'+fmt(c.ts)+'</span><span class="num" style="font-size:18px;color:var(--mint);width:28px">'+c.raw+'</span><span class="small" style="flex:1">25点中'+(w5Low(c)?' ・ 低めのサイン':'')+'</span><button type="button" class="del" data-del="who5:'+c.id+'" style="margin:0">削除</button></div>';}).join('')+'<p class="tiny" style="margin:4px 0 0">点数が高いほど調子が良いことを示します。診断ではありません。</p></section>';}
 
 /* ---------- 使い方（心理教育） ---------- */
 function guide(){
@@ -489,7 +491,10 @@ if(r!==last)window.scrollTo(0,0);
 last=r;
 }
 window.addEventListener('hashchange',function(){last=null;render();});
+/* 別のタブで保存されたら読み直す。入力中の画面は作り直さず、記録を表示する画面だけ描き直す */
+window.addEventListener('storage',function(e){if(e.key!==KEY&&e.key!==null)return;db=load();var r=route();if(r==='home'||r==='history')render();});
 render();
+if(loadBroken)alert('保存されていた記録を読み込めませんでした。元のデータは消さずに、この端末の別の場所に残してあります。新しい記録は、これまでどおり保存されます。');
 })();
 </script>
 </body>
