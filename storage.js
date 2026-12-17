@@ -5,7 +5,7 @@ const Records = (() => {
   const KEY = 'cbt-app-v1';
   const BROKEN = KEY + '-broken-';
   const DRAFT = KEY + '-column-draft';
-  const groups = ['columns', 'angers', 'acts', 'plans', 'avoids', 'moods', 'who5', 'checks'];
+  const groups = ['columns', 'angers', 'acts', 'plans', 'avoids', 'moods', 'who5', 'checks', 'pains', 'moves'];
   const empty = () => Object.fromEntries(groups.map(k => [k, []]));
   const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const validId = v => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(v);
@@ -18,7 +18,9 @@ const Records = (() => {
     angers: ['what', 'want', 'did', 'result', 'thought'],
     acts: ['what'],
     plans: ['what', 'when', 'skipWhy', 'from'],
-    avoids: ['what', 'short', 'long', 'alt']
+    avoids: ['what', 'short', 'long', 'alt'],
+    pains: ['what', 'thought', 'alt'],
+    moves: ['what', 'learned']
   };
   function valid(k, r) {
     if (!object(r) || !timestamp(r.ts)) return false;
@@ -36,6 +38,10 @@ const Records = (() => {
         return typeof r.what === 'string' && date(r.date) && [r.done, r.skipped].every(n => n == null || timestamp(n));
       case 'avoids':
         return typeof r.what === 'string';
+      case 'pains':
+        return range(r.level, 10) && range(r.fear, 10) && strings(r.habits) && strings(r.feel);
+      case 'moves':
+        return typeof r.what === 'string' && range(r.expect, 10) && range(r.fear, 10) && (r.done == null ? r.actual == null : timestamp(r.done) && range(r.actual, 10));
       case 'who5':
         return Array.isArray(r.a) && r.a.length === 5 && r.a.every(v => range(v, 5)) && r.raw === r.a.reduce((a, b) => a + b, 0);
       case 'checks':

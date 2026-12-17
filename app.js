@@ -28,6 +28,10 @@
       date: '',
       when: ''
     };
+    pn = newPain();
+    mv = newMove();
+    painTab = 'log';
+    moveRes = moveDone = null;
     actTab = 'log';
     histTab = 'col';
     last = null;
@@ -63,6 +67,10 @@
       act.detached = true;
     }
     if (skipId && !openPlans().some(p => p.id === skipId)) skipId = null;
+    if (missing('pains', pn.saved)) pn = newPain();
+    if (missing('moves', mv.saved)) mv = newMove();
+    if (moveRes && !db.moves.some(m => m.id === moveRes.id && !m.done)) moveRes = null;
+    if (missing('moves', moveDone)) moveDone = null;
   }
   function block(content) {
     ready = false;
@@ -140,6 +148,9 @@
         act: act.saved ? newAct() : act,
         av: avDraft.saved ? newAv() : avDraft,
         anger: ang.saved ? newAng() : ang,
+        pain: pn.saved ? newPain() : pn,
+        move: mv.saved ? newMove() : mv,
+        painTab,
         answers: w5.saved ? null : w5.a
       }, access);
     }
@@ -225,7 +236,7 @@
       return;
     }
     const before = db;
-    const inputs = [col, ang, act, avDraft, w5];
+    const inputs = [col, ang, act, avDraft, w5, pn, mv, moveRes];
     const wasReady = ready;
     db = state.data;
     if (reset || !ready || before.epoch !== db.epoch || !snapshot) {
@@ -249,6 +260,9 @@
           act = forms.act;
           avDraft = forms.av;
           ang = forms.anger;
+          if (forms.pain) pn = forms.pain;
+          if (forms.move) mv = forms.move;
+          if (forms.painTab) painTab = forms.painTab;
           if (forms.answers && route() === 'who5') {
             w5.a = forms.answers;
             last = 'who5';
@@ -259,7 +273,7 @@
     }
     clearObsolete();
     // 別タブでの保存で、入力中の文章・カーソルや呼吸タイマーを中断しない。
-    const sameForm = inputs.every((form, i) => form === [col, ang, act, avDraft, w5][i]);
+    const sameForm = inputs.every((form, i) => form === [col, ang, act, avDraft, w5, pn, mv, moveRes][i]);
     if (!reset && wasReady && sameForm && ['column', 'anger', 'who5', 'guide'].includes(route())) return;
     const focus = document.activeElement;
     const care = focus?.closest('#app') && focus.id && !focus.matches('input[type=password],input[type=file]') ? [focus.id, focus.selectionStart, focus.selectionEnd] : null;
@@ -450,12 +464,13 @@
     column: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     anger: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.7 2.2-4.7.1 2 .9 3.2 2 3.4C11 8.5 10.6 6 12 3z"/>',
     act: '<circle cx="13" cy="4.5" r="1.6"/><path d="M9 21l2.5-6.5L14 17v4"/><path d="M7.5 12l2.5-4 4 1.5 2.5 3.5"/>',
+    pain: '<path d="M12 3v18"/><path d="M8.5 6h7"/><path d="M7.5 10h9"/><path d="M8 14h8"/><path d="M9 18h6"/>',
     history: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'
   };
   function svg(name, size, color) {
     return '<svg width="' + (size || 22) + '" height="' + (size || 22) + '" viewBox="0 0 24 24" fill="none" stroke="' + (color || 'currentColor') + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[name] + '</svg>';
   }
-  var TABS = [['home', 'ホーム'], ['column', 'コラム'], ['act', '行動'], ['anger', '怒り'], ['history', '振り返り']];
+  var TABS = [['home', 'ホーム'], ['column', 'コラム'], ['act', '行動'], ['anger', '怒り'], ['pain', '痛み'], ['history', '振り返り']];
   var timer = null;
 
   /* ---------- データ定義 ---------- */
@@ -649,6 +664,15 @@
         meta: '行動 ・ 達成感 ' + a.mastery + ' ・ 楽しさ ' + a.pleasure,
         delta: ''
       };
+    })).concat(db.pains.map(function (p) {
+      return {
+        ts: p.ts,
+        id: p.id,
+        kind: 'pain',
+        title: p.what || p.thought,
+        meta: '痛み ・ 怖さ ' + p.fear,
+        delta: '痛み ' + p.level
+      };
     })).sort(function (a, b) {
       return b.ts - a.ts;
     }).slice(0, 3);
@@ -662,9 +686,14 @@
       var la = db.acts.length ? db.acts[db.acts.length - 1].ts : 0,
         gap = la ? Math.floor((new Date(dstr() + 'T00:00') - new Date(dstr(new Date(la)) + 'T00:00')) / 864e5) : 0;
       return gap >= 4 ? '前回の記録から ' + gap + ' 日たちました。小さな行動を1つ、どうでしょう' : 'やったことの記録と、小さな予定づくり';
+    }() + '</span></div></a>' + '<a class="tile coral" href="#/pain">' + svg('pain', 26, '#F4978E') + '<div style="display:flex;flex-direction:column;gap:2px"><b>腰の痛みと付き合う</b><span>' + function () {
+      var n = db.moves.filter(function (m) {
+        return !m.done;
+      }).length;
+      return n ? '結果を書いていない動きが ' + n + ' 件あります' : '痛みについての考えの記録と、怖い動きを小さく試す練習';
     }() + '</span></div></a></div>' + (checkDue() ? '<a class="row" href="#/who5" style="border:0;padding:4px 0"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:700">2週間ごとの心の調子チェック（5問・1分）</span><span class="small">' + (lastW5() ? '前回から ' + Math.floor((Date.now() - lastW5().ts) / 864e5) + ' 日たちました' : 'この2週間の心の調子を、点数でふり返ります') + '</span></span><span style="color:var(--mint);font-size:20px">→</span></a>' : '') + '<section><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h2>最近の記録</h2>' + (recent.length ? '<a href="#/history" class="small" style="color:var(--mint)">すべて見る</a>' : '') + '</div>' + (recent.length ? recent.map(function (r) {
-      return '<a class="row" href="#/history" data-entry="' + r.id + '" data-kind="' + r.kind + '"><span style="width:8px;height:8px;border-radius:4px;background:' + (r.kind === 'col' ? 'var(--mint)' : r.kind === 'act' ? 'var(--sky)' : 'var(--amber)') + '"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.title || '（無題）') + '</span><span class="tiny">' + fmt(r.ts) + ' ・ ' + esc(r.meta) + '</span></span><span class="num" style="font-size:15px;color:' + (r.kind === 'col' ? 'var(--mint)' : 'var(--amber)') + '">' + r.delta + '</span></a>';
-    }).join('') : '<div class="empty">まだ記録はありません。<br>気持ちが動いたときのコラム、やったことの記録、怒りの記録から、書きやすいものを試してみてください。</div>') + '</section>' + '<section style="display:flex;flex-direction:column;gap:6px"><a href="#/guide" class="small" style="color:var(--mint);margin-bottom:6px">このアプリの考え方と使い方</a>' + sosBox(false) + '<p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、行動活性化、怒りへの心理療法、セルフコンパッション（自分への思いやり）の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では他の人に見られる可能性があります。「記録の管理・ロック」でパスワードを設定できます。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>' + '</div>';
+      return '<a class="row" href="#/history" data-entry="' + r.id + '" data-kind="' + r.kind + '"><span style="width:8px;height:8px;border-radius:4px;background:' + (r.kind === 'col' ? 'var(--mint)' : r.kind === 'act' ? 'var(--sky)' : r.kind === 'pain' ? 'var(--coral)' : 'var(--amber)') + '"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.title || '（無題）') + '</span><span class="tiny">' + fmt(r.ts) + ' ・ ' + esc(r.meta) + '</span></span><span class="num" style="font-size:' + (r.kind === 'pain' ? 13 : 15) + 'px;color:' + (r.kind === 'col' ? 'var(--mint)' : r.kind === 'pain' ? 'var(--coral)' : 'var(--amber)') + '">' + r.delta + '</span></a>';
+    }).join('') : '<div class="empty">まだ記録はありません。<br>気持ちが動いたときのコラム、やったことの記録、怒りの記録、痛みの記録から、書きやすいものを試してみてください。</div>') + '</section>' + '<section style="display:flex;flex-direction:column;gap:6px"><a href="#/guide" class="small" style="color:var(--mint);margin-bottom:6px">このアプリの考え方と使い方</a>' + sosBox(false) + '<p class="tiny" style="margin:0">このページは治療の代わりではありません。つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください。</p><p class="tiny" style="margin:0">内容は、厚生労働省の認知療法・認知行動療法マニュアルや、行動活性化、怒りへの心理療法、セルフコンパッション（自分への思いやり）の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p><p class="tiny" style="margin:0">記録はこの端末のブラウザにだけ保存され、どこにも送信されません。共有の端末では他の人に見られる可能性があります。「記録の管理・ロック」でパスワードを設定できます。</p><button type="button" class="del" id="wipe">この端末の記録をすべて削除</button></section>' + '</div>';
     $('#app').innerHTML = h;
     $('#wipe').onclick = wipeAll;
     if (hasLock()) {
@@ -1312,6 +1341,289 @@
     };
   }
 
+  /* ---------- 痛み（D-019） ---------- */
+  var PAIN_HABITS = [['体が壊れている', ['長引く痛みでは、痛みの強さと、体の傷み具合は一致しないことが多いとされています。医師からは、どう説明されましたか？', 'その説明と、いま浮かんでいる考えは同じですか？']], ['動くと悪くなる', ['前に同じ動きをしたとき、実際にはどうなりましたか？', '痛みが強くなったとき、どのくらいで元に戻りましたか？']], ['ずっと治らない', ['この1週間で、痛みが少し軽かった日や時間帯はありましたか？', 'そのとき、何をしていましたか？']], ['耐えられない', ['痛いけれど、これまで何とかやり過ごせたときは、何が助けになりましたか？']], ['何もできない', ['痛みがあっても、今日できたことは何でしたか？', '全部でなくても、できそうな小さな部分はありますか？']]];
+  var PAIN_DEFAULT = ['いまの痛みは、朝や昨日と比べてどうですか？', '親しい人が同じ痛みで同じことを考えていたら、何と声をかけますか？'];
+  var PAIN_FEEL = ['不安', '落ち込み', 'イライラ', '焦り', 'あきらめ', '恥ずかしさ'];
+  var MOVE_EX = ['膝を曲げて床のものを拾う', '靴下を立ってはく', '10分歩く', '買い物袋を持つ', '30分座る', '洗顔で前にかがむ'];
+  function newPain() {
+    return {
+      level: 5,
+      fear: 5,
+      what: '',
+      thought: '',
+      alt: '',
+      habits: [],
+      feel: [],
+      saved: null
+    };
+  }
+  function newMove() {
+    return {
+      what: '',
+      expect: 5,
+      fear: 5,
+      saved: null
+    };
+  }
+  var pn = newPain(),
+    mv = newMove(),
+    painTab = 'log',
+    moveRes = null,
+    moveDone = null;
+  function painLabel(v) {
+    return v === 0 ? '痛みなし' : v <= 3 ? '軽い' : v <= 6 ? 'つらい' : v <= 8 ? '強い' : 'とても強い';
+  }
+  function painFlags(open) {
+    return '<details class="card" id="painFlags"' + (open ? ' open' : '') + ' style="padding:14px 18px;border:1px solid var(--coralln)"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--ink2)">すぐに受診したほうがよいサイン</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;font-size:13px;line-height:1.8;color:var(--ink2)"><p style="margin:0">次のようなときは、このページを使うより先に、医療機関を受診してください。</p><ul style="margin:0;padding-left:1.2em"><li><b>尿や便が出にくい・もれる、股のまわりがしびれる、両脚に力が入りにくい</b>（急いで受診）</li><li>熱がある</li><li>じっとしていても、夜も、痛みが変わらない</li><li>胸も痛む</li><li>がん・ステロイドの治療・HIV感染を受けたことがある</li><li>食事がとれていない、理由のわからない体重の減少</li><li>脚のしびれや力の入りにくさが広がってきた</li><li>背骨の形が変わってきた</li><li>20歳未満、または55歳を過ぎてから始まった腰痛</li><li>転んだ・ぶつけたなど、けがのあとから続く痛み</li></ul><p class="tiny" style="margin:0">日本整形外科学会・日本腰痛学会「腰痛診療ガイドライン2019」の危険信号（red flags）の表を、わかりやすい言葉にしました。尿・便・股のしびれ・両脚の力と、けがの項目は、AIが補ったものです。まだ一度も診察を受けていない場合は、先に医師に相談しておくと安心です。</p></div></details>';
+  }
+  function painSlider(id, label, val, n, words) {
+    return '<div class="card" style="padding:14px 18px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><label class="f" for="' + id + '" style="margin:0"><span class="n" style="color:var(--coral)">' + n + '</span>' + label + '</label><span style="display:flex;align-items:baseline;gap:8px;white-space:nowrap">' + (words ? '<span class="small" id="' + id + 'w">' + painLabel(val) + '</span>' : '') + '<span class="num" id="' + id + 'v" style="font-size:26px;color:var(--coral)">' + val + '</span></span></div><input id="' + id + '" type="range" min="0" max="10" step="1" value="' + val + '"><div class="num tiny" style="display:flex;justify-content:space-between"><span>0</span><span>5</span><span>10</span></div></div>';
+  }
+  function moveResult(m) {
+    return m.actual < m.expect ? '予想より軽く済みました。体は、思っていたよりも動けるのかもしれません。同じ動きを、少しずつ回数や時間を増やして続けてみてください。' : m.actual === m.expect ? '予想どおりでした。くり返すうちに、痛みや怖さの感じ方が変わってくることがあります。' : '予想より痛みが強く出ました。次は、回数・距離・時間を半分にするなど、もう少し小さな形から試してみてください。強い痛みが続くときや、しびれが広がるときは、医療機関に相談してください。';
+  }
+  function painView() {
+    var s = pn,
+      open = db.moves.filter(function (m) {
+        return !m.done;
+      }).sort(function (a, b) {
+        return a.ts - b.ts;
+      }),
+      h = '<div class="stack coralui"><div><p class="eyebrow" style="color:var(--coral)">PAIN</p><h1>長引く腰の痛み</h1><p class="lead">3か月以上続く腰の痛みと付き合うための練習です。痛みについて浮かぶ考えを書き出したり、怖くて避けている動きを小さく試したりします。</p></div>' + painFlags(!db.pains.length && !db.moves.length) + '<div class="tabs2" role="tablist" aria-label="痛みの記録・動いてみる・仕組み" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" role="tab" class="p" id="pLog" aria-selected="' + (painTab === 'log') + '">記録する</button><button type="button" role="tab" class="p" id="pMove" aria-selected="' + (painTab === 'move') + '">動いてみる' + (open.length ? '（' + open.length + '）' : '') + '</button><button type="button" role="tab" class="p" id="pLearn" aria-selected="' + (painTab === 'learn') + '">仕組み</button></div>';
+    if (painTab === 'log' && s.saved) {
+      var r = s.saved;
+      h += '<div class="card" style="border-radius:24px;padding:22px;display:flex;justify-content:space-around;text-align:center"><div><span class="num" style="font-size:44px;line-height:1;color:var(--coral)">' + r.level + '</span><br><span class="small">痛み</span></div><div><span class="num" style="font-size:44px;line-height:1;color:var(--coral)">' + r.fear + '</span><br><span class="small">動くことへの怖さ</span></div></div>' + '<p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">記録しました。痛みそのものより、痛みについての考えや怖さに気づけたことが、練習の一歩です。考えを確かめるいちばんの方法は、怖い動きを小さく試してみることです。</p>' + '<div class="tiles" style="grid-template-columns:1fr 1fr"><button type="button" class="btn ghost" id="painAgain" style="border-color:var(--coralln);color:var(--ink)">もう一つ記録する</button><button type="button" class="btn coral" id="toMove">小さく試してみる</button></div><a class="btn ghost" href="#/history" data-review="pain" style="border:0;color:var(--sub)">振り返りを見る</a>';
+    } else if (painTab === 'log') {
+      h += painSlider('pLv', 'いまの痛みの強さ', s.level, '01', true) + '<div><label class="f" for="p1"><span class="n" style="color:var(--coral)">02</span>どんな場面？</label><textarea id="p1" data-k="what" rows="2" placeholder="例：朝、靴下をはこうとして前にかがんだとき">' + esc(s.what) + '</textarea></div>' + '<div><label class="f" for="p2"><span class="n" style="color:var(--coral)">03</span>痛みについて浮かんだ考え</label><textarea id="p2" data-k="thought" rows="3" placeholder="例：また腰を痛めた。このままだと歩けなくなるかもしれない">' + esc(s.thought) + '</textarea></div>' + '<div><p class="f"><span class="n" style="color:var(--coral)">04</span>考えのくせ（当てはまれば）</p><div class="chips" id="pHabits">' + chipHTML(PAIN_HABITS, s.habits, 'h') + '</div><div class="card" style="margin-top:10px"><p class="eyebrow" style="font-size:11px;margin-bottom:8px">ASK YOURSELF</p><div id="pqs"></div></div></div>' + '<div><p class="f"><span class="n" style="color:var(--coral)">05</span>そのときの気持ち（任意）</p><div class="chips" id="pFeel">' + chipHTML(PAIN_FEEL, s.feel, 'f') + '</div></div>' + '<div><label class="f" for="p3"><span class="n" style="color:var(--coral)">06</span>別の見方（任意）</label><textarea id="p3" data-k="alt" rows="2" placeholder="例：かがむと痛むけれど、前も2週間ほどで落ち着いた。痛みがあっても、歩くことはできている">' + esc(s.alt) + '</textarea></div>' + painSlider('pFear', 'いま、動くことがどのくらい怖い？', s.fear, '07', false) + '<button type="button" class="btn coral" id="painSave">保存する</button>';
+    } else if (painTab === 'move' && moveDone) {
+      var d = moveDone;
+      h += '<div class="card" style="border-radius:24px;padding:22px;display:flex;flex-direction:column;align-items:center;gap:6px"><span class="num" style="font-size:56px;line-height:1;font-weight:500;color:var(--coral)">' + d.expect + '→' + d.actual + '</span><span class="small">予想した痛み → 実際の痛み</span></div><p style="margin:0;font-size:14px;line-height:1.8;color:var(--ink2)">' + moveResult(d) + '</p><div class="tiles" style="grid-template-columns:1fr 1fr"><button type="button" class="btn ghost" id="moveBack" style="border-color:var(--coralln);color:var(--ink)">一覧に戻る</button><a class="btn coral" href="#/history" data-review="pain">振り返りを見る</a></div>';
+    } else if (painTab === 'move' && moveRes) {
+      h += '<div class="card" style="display:flex;flex-direction:column;gap:6px"><span class="small">試した動き</span><p style="margin:0;font-size:15px;line-height:1.6;font-weight:500">' + esc(moveRes.what) + '</p><span class="small">試す前の予想：痛み <b class="num">' + moveRes.expect + '</b> ・ 怖さ <b class="num">' + moveRes.fear + '</b></span></div>' + painSlider('mAct', '実際の痛みは？', moveRes.actual, '01', true) + '<div><label class="f" for="mLearn"><span class="n" style="color:var(--coral)">02</span>やってみて気づいたこと（任意）</label><textarea id="mLearn" rows="2" placeholder="例：思ったより痛くなかった。ゆっくり動けば大丈夫そう">' + esc(moveRes.learned) + '</textarea></div><div style="display:flex;gap:10px"><button type="button" class="btn ghost" id="resCancel" style="flex:1">戻る</button><button type="button" class="btn coral" id="resSave" style="flex:2">結果を保存</button></div>';
+    } else if (painTab === 'move') {
+      if (mv.saved) h += '<p class="small" style="margin:0;color:var(--coral);line-height:1.8">「' + esc(mv.saved.what) + '」の予想を記録しました。試したら、下の一覧の「結果を書く」から記録します。</p>';
+      h += '<div class="card"><p style="margin:0 0 8px;font-size:13px;font-weight:700">小さく試す、という練習</p><p style="margin:0;font-size:13px;line-height:1.8;color:var(--ink2)">痛みが怖くて避けている動きを、ごく小さな形から試します。試す前に「どのくらい痛くなりそうか」を予想しておき、試したあとに実際を記録します。予想と実際のずれが、体への信頼を取り戻す手がかりになります。</p><ul class="plain" style="margin-top:8px"><li>医師から止められている動きは試さないでください</li><li>ゆっくり、息を止めずに。体に力を入れて固めすぎないように</li><li>鋭い痛みが走る、しびれが強まるときは、そこでやめます</li></ul></div>' + '<div><label class="f" for="mWhat"><span class="n" style="color:var(--coral)">01</span>試してみる動き</label><input type="text" id="mWhat" value="' + esc(mv.what) + '" placeholder="例：膝を軽く曲げて、床のものを1回拾う"><div class="chips" id="moveEx" style="margin-top:8px">' + MOVE_EX.map(function (t, i) {
+        return '<button type="button" class="chip" data-ex="' + i + '">' + esc(t) + '</button>';
+      }).join('') + '</div></div>' + painSlider('mExp', 'どのくらい痛くなりそう？', mv.expect, '02', true) + painSlider('mFear', 'どのくらい怖い？', mv.fear, '03', false) + '<button type="button" class="btn coral" id="movePlan">予想を記録して試す</button>';
+      h += '<section><h2 style="margin-bottom:6px">試す予定の動き</h2>' + (open.length ? open.map(function (m) {
+        return '<div class="row" style="gap:10px"><span style="flex:1;min-width:0;font-size:14px;line-height:1.5">' + esc(m.what) + '<br><span class="tiny">' + fmt(m.ts) + ' ・ 予想 ' + m.expect + '</span></span><button type="button" class="chip" data-res="' + m.id + '" style="border-color:var(--coral);color:var(--coral);white-space:nowrap">結果を書く</button></div>';
+      }).join('') : '<div class="empty">まだありません。</div>') + '</section>';
+    } else {
+      h += '<section class="card stack" style="gap:10px"><h2>1. 痛みは「警報」</h2><p class="small" style="margin:0;line-height:1.8">痛みは、脳が「体が危ないかもしれない」と判断したときに鳴らす警報です。痛みが長引くと、この警報の感度が上がりすぎて、小さな刺激でも鳴りやすくなることがあります。トーストの煙で鳴ってしまう火災報知器のようなものです。</p><p class="small" style="margin:0;line-height:1.8">そのため、長引く痛みでは、痛みの強さと体の傷み具合が一致しないことが多いとされています。「痛い」は、必ずしも「体が壊れている」ことを意味しません。</p></section>' + '<section class="card stack" style="gap:10px"><h2>2. 怖さが、痛みを長引かせる</h2><p class="small" style="margin:0;line-height:1.8">痛みが怖くて動かない → 体がこわばり、弱くなる → 気分も沈む → さらに痛みに敏感になる。この流れが、痛みを長引かせる一因と考えられています。かばおうとして腰を固めたり、息を止めて動いたりすることも、かえって負担になることがあります。</p></section>' + '<section class="card stack" style="gap:10px"><h2>3. 流れをほどく3つの入口</h2><ul class="small" style="margin:0;padding-left:1.2em;line-height:1.9"><li><b>考えから</b>: 痛みについて浮かぶ考えを書き出し、別の見方を探す（記録する）</li><li><b>動きから</b>: 怖い動きを小さく試し、予想と実際を比べる（動いてみる）</li><li><b>続けることから</b>: 体を動かす習慣を続ける。慢性の腰痛では、運動は国内外の診療ガイドラインがそろってすすめている方法です（「小さく動く」で予定に入れられます）</li></ul><a class="small" href="#/act" style="color:var(--sky)">小さく動く へ →</a></section>' + '<section class="card stack" style="gap:10px"><h2>4. 気をつけること</h2><ul class="small" style="margin:0;padding-left:1.2em;line-height:1.9"><li>このページは、腰痛の診断や治療の代わりではありません</li><li>上の「すぐに受診したほうがよいサイン」に当てはまるときは、先に受診してください</li><li>新しい強い痛みや、いつもと違う痛みが出たときも、医療機関に相談してください</li><li>痛みの感じ方には、睡眠や気分、ストレスも関わります。コラムや毎日の気分の記録も使えます</li></ul></section>' + '<p class="tiny" style="margin:0">内容は、腰痛診療ガイドライン2019、WHOの慢性腰痛ガイドライン（2023年）、痛みの神経科学教育、認知機能療法（CFT）、痛みの再処理療法（PRT）、恐怖回避の研究などを参考に、AIの支援を受けて作成しました。誤りを含む可能性があります。</p>';
+    }
+    h += '</div>';
+    $('#app').innerHTML = h;
+    $('#pLog').onclick = function () {
+      painTab = 'log';
+      render();
+    };
+    $('#pMove').onclick = function () {
+      painTab = 'move';
+      if (pn.saved) pn = newPain();
+      render();
+    };
+    $('#pLearn').onclick = function () {
+      painTab = 'learn';
+      if (pn.saved) pn = newPain();
+      render();
+    };
+    function bindSlider(id, obj, key, words) {
+      var r = $('#' + id);
+      if (!r) return;
+      r.oninput = function () {
+        obj[key] = +r.value;
+        $('#' + id + 'v').textContent = r.value;
+        if (words) $('#' + id + 'w').textContent = painLabel(+r.value);
+      };
+    }
+    if (painTab === 'log' && s.saved) {
+      $('#painAgain').onclick = function () {
+        pn = newPain();
+        render();
+      };
+      $('#toMove').onclick = function () {
+        pn = newPain();
+        painTab = 'move';
+        render();
+        window.scrollTo(0, 0);
+      };
+    } else if (painTab === 'log') {
+      bindSlider('pLv', s, 'level', true);
+      bindSlider('pFear', s, 'fear', false);
+      $$('textarea[data-k]').forEach(function (t) {
+        t.oninput = function () {
+          s[t.dataset.k] = t.value;
+        };
+      });
+      var pqs = function () {
+        var q = [];
+        PAIN_HABITS.forEach(function (x) {
+          if (s.habits.indexOf(x[0]) >= 0) q = q.concat(x[1]);
+        });
+        if (!q.length) q = PAIN_DEFAULT;
+        $('#pqs').innerHTML = q.map(function (t) {
+          return '<p style="margin:0 0 6px;font-size:14px;line-height:1.7">' + esc(t) + '</p>';
+        }).join('');
+      };
+      $$('#pHabits .chip').forEach(function (b) {
+        b.onclick = function () {
+          var v = PAIN_HABITS[+b.dataset.h][0];
+          toggle(s.habits, v);
+          b.setAttribute('aria-pressed', s.habits.indexOf(v) >= 0);
+          pqs();
+        };
+      });
+      $$('#pFeel .chip').forEach(function (b) {
+        b.onclick = function () {
+          var v = PAIN_FEEL[+b.dataset.f];
+          toggle(s.feel, v);
+          b.setAttribute('aria-pressed', s.feel.indexOf(v) >= 0);
+        };
+      });
+      pqs();
+      $('#painSave').onclick = function () {
+        if (!s.what.trim() && !s.thought.trim()) {
+          alert('場面か、浮かんだ考えのどちらかを書いてください。');
+          $('#p1').focus();
+          return;
+        }
+        const rec = {
+          id: uid(),
+          ts: Date.now(),
+          level: s.level,
+          fear: s.fear,
+          what: s.what.trim(),
+          thought: s.thought.trim(),
+          alt: s.alt.trim(),
+          habits: s.habits.slice(),
+          feel: s.feel.slice()
+        };
+        commit(d => {
+          d.pains.push(rec);
+        }, () => {
+          pn = newPain();
+          pn.saved = rec;
+          render();
+          window.scrollTo(0, 0);
+        });
+      };
+    } else if (painTab === 'move' && moveDone) {
+      $('#moveBack').onclick = function () {
+        moveDone = null;
+        render();
+      };
+    } else if (painTab === 'move' && moveRes) {
+      bindSlider('mAct', moveRes, 'actual', true);
+      $('#mLearn').oninput = function () {
+        moveRes.learned = $('#mLearn').value;
+      };
+      $('#resCancel').onclick = function () {
+        moveRes = null;
+        render();
+      };
+      $('#resSave').onclick = () => {
+        const id = moveRes.id,
+          actual = moveRes.actual,
+          learned = moveRes.learned.trim();
+        let done;
+        commit(d => {
+          done = d.moves.find(m => m.id === id);
+          if (!done || done.done) throw new Error('この記録はすでに更新されています。');
+          done.done = Date.now();
+          done.actual = actual;
+          if (learned) done.learned = learned;
+        }, () => {
+          moveRes = null;
+          moveDone = Object.assign({}, done);
+          render();
+          window.scrollTo(0, 0);
+        });
+      };
+    } else if (painTab === 'move') {
+      var w = $('#mWhat');
+      w.oninput = function () {
+        mv.what = w.value;
+      };
+      $$('#moveEx .chip').forEach(function (b) {
+        b.onclick = function () {
+          w.value = mv.what = MOVE_EX[+b.dataset.ex];
+        };
+      });
+      bindSlider('mExp', mv, 'expect', true);
+      bindSlider('mFear', mv, 'fear', false);
+      $('#movePlan').onclick = function () {
+        var t = w.value.trim();
+        if (!t) {
+          alert('試してみる動きを書いてください。');
+          w.focus();
+          return;
+        }
+        const rec = {
+          id: uid(),
+          ts: Date.now(),
+          what: t,
+          expect: mv.expect,
+          fear: mv.fear,
+          done: null,
+          actual: null
+        };
+        commit(d => {
+          d.moves.push(rec);
+        }, () => {
+          mv = newMove();
+          mv.saved = rec;
+          render();
+        });
+      };
+      $$('[data-res]').forEach(function (b) {
+        b.onclick = function () {
+          var m = db.moves.filter(function (x) {
+            return x.id === b.dataset.res;
+          })[0];
+          if (!m || m.done) return;
+          moveRes = {
+            id: m.id,
+            what: m.what,
+            expect: m.expect,
+            fear: m.fear,
+            actual: m.expect,
+            learned: ''
+          };
+          mv.saved = null;
+          render();
+          window.scrollTo(0, 0);
+        };
+      });
+    }
+  }
+  function painHistory() {
+    var h = '';
+    if (!db.pains.length && !db.moves.length) return '<div class="empty">まだ痛みの記録はありません。<br><a href="#/pain" style="color:var(--coral)">痛みを記録する →</a></div>';
+    if (db.pains.length) {
+      var last = db.pains.slice(-7);
+      h += '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:13px">痛みの強さ（直近' + last.length + '回）</h2><div class="chart">' + last.map(function (p) {
+        return '<div><div class="pair"><i style="height:' + Math.max(p.level * 11, 3) + 'px;background:var(--coral)"></i><i style="height:' + Math.max(p.fear * 11, 3) + 'px;background:var(--coralln)"></i></div><span class="num tiny">' + fmt(p.ts) + '</span></div>';
+      }).join('') + '</div><span class="tiny" style="display:flex;gap:10px"><span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:var(--coral)"></span>痛み</span><span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:var(--coralln)"></span>動くことへの怖さ</span></span><p class="tiny" style="margin:0">痛みは日によって上下するものです。1回ごとの数字より、何週間かの流れを見てください。</p></section>';
+    }
+    var done = db.moves.filter(function (m) {
+      return m.done;
+    });
+    if (done.length) {
+      var lighter = done.filter(function (m) {
+        return m.actual < m.expect;
+      }).length;
+      h += '<p class="small" style="margin:0">試した動き <b class="num" style="color:var(--coral)">' + done.length + '</b> 回のうち、予想より痛みが軽かったのは <b class="num" style="color:var(--coral)">' + lighter + '</b> 回</p>';
+    }
+    h += db.pains.slice().reverse().map(function (p) {
+      return '<details class="entry" id="entry-' + p.id + '"><summary><span style="display:flex;justify-content:space-between;align-items:baseline"><span class="tiny">' + fmt(p.ts) + (p.habits.length ? ' ・ ' + esc(p.habits.join('・')) : '') + '</span><span class="num" style="font-size:13px;color:var(--coral)">痛み ' + p.level + ' ・ 怖さ ' + p.fear + '</span></span><span style="font-size:15px;line-height:1.5;font-weight:500">' + esc(p.what || p.thought || '（無題）') + '</span></summary><div class="body">' + (p.what ? '<div><span class="k">場面</span>' + nl(p.what) + '</div>' : '') + '<div><span class="k">浮かんだ考え</span>' + nl(p.thought || '—') + '</div>' + (p.feel.length ? '<div><span class="k">気持ち</span>' + esc(p.feel.join(' ・ ')) + '</div>' : '') + (p.alt ? '<div><span class="k">別の見方</span>' + nl(p.alt) + '</div>' : '') + '<button type="button" class="del" data-del="pains:' + p.id + '">この記録を削除</button></div></details>';
+    }).join('');
+    if (db.moves.length) h += '<section style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:13px">試した動き</h2>' + db.moves.slice().reverse().map(function (m) {
+      return '<details class="entry" id="entry-' + m.id + '"><summary><span style="display:flex;justify-content:space-between;align-items:baseline"><span class="tiny">' + fmt(m.ts) + (m.done ? '' : ' ・ まだ試していない') + '</span><span class="num" style="font-size:13px;color:var(--coral)">' + (m.done ? '予想 ' + m.expect + ' → 実際 ' + m.actual : '予想 ' + m.expect) + '</span></span><span style="font-size:15px;line-height:1.5;font-weight:500">' + esc(m.what) + '</span></summary><div class="body"><div><span class="k">試す前の怖さ</span>' + m.fear + ' / 10</div>' + (m.learned ? '<div><span class="k">気づいたこと</span>' + nl(m.learned) + '</div>' : '') + '<button type="button" class="del" data-del="moves:' + m.id + '">この記録を削除</button></div></details>';
+    }).join('') + '</section>';
+    return h;
+  }
+
   /* ---------- 振り返り ---------- */
   function moodChart() {
     if (!db.moods.length) return '';
@@ -1335,8 +1647,9 @@
   }
   function history() {
     var isC = histTab === 'col',
-      isA = histTab === 'act';
-    var h = '<div class="stack"><div><p class="eyebrow">REVIEW</p><h1>振り返り</h1></div>' + moodChart() + who5List() + '<div class="tabs2" role="tablist" aria-label="記録の種類" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" role="tab" class="c" id="tc" aria-selected="' + isC + '">コラム（' + db.columns.length + '）</button><button type="button" role="tab" class="s" id="tv" aria-selected="' + isA + '">行動（' + (db.acts.length + db.avoids.length) + '）</button><button type="button" role="tab" class="a" id="ta" aria-selected="' + (!isC && !isA) + '">怒り（' + db.angers.length + '）</button></div>';
+      isA = histTab === 'act',
+      isP = histTab === 'pain';
+    var h = '<div class="stack"><div><p class="eyebrow">REVIEW</p><h1>振り返り</h1></div>' + moodChart() + who5List() + '<div class="tabs2" role="tablist" aria-label="記録の種類" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" role="tab" class="c" id="tc" aria-selected="' + isC + '">コラム（' + db.columns.length + '）</button><button type="button" role="tab" class="s" id="tv" aria-selected="' + isA + '">行動（' + (db.acts.length + db.avoids.length) + '）</button><button type="button" role="tab" class="a" id="ta" aria-selected="' + (!isC && !isA && !isP) + '">怒り（' + db.angers.length + '）</button><button type="button" role="tab" class="p" id="tp" aria-selected="' + isP + '">痛み（' + (db.pains.length + db.moves.length) + '）</button></div>';
     if (isC) {
       if (!db.columns.length) h += '<div class="empty">まだコラムはありません。<br><a href="#/column">コラムを書く →</a></div>';else {
         h += '<div style="display:flex;gap:16px" class="tiny"><span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:3px;background:#3A464C"></span>書く前</span><span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:3px;background:var(--mint)"></span>書いた後</span></div>';
@@ -1414,6 +1727,8 @@
           return '<div><span class="k">' + esc(f[1]) + '</span>' + nl(v[f[0]] || '—') + '</div>';
         }).join('') + '<button type="button" class="del" data-del="avoids:' + v.id + '">この記録を削除</button></div></details>';
       }).join('') + '</section>';
+    } else if (isP) {
+      h += painHistory();
     } else {
       if (!db.angers.length) h += '<div class="empty">まだ怒りの記録はありません。<br><a href="#/anger" style="color:var(--amber)">怒りを記録する →</a></div>';else {
         var last = db.angers.slice(-7);
@@ -1449,6 +1764,10 @@
     };
     $('#ta').onclick = function () {
       histTab = 'ang';
+      render();
+    };
+    $('#tp').onclick = function () {
+      histTab = 'pain';
       render();
     };
     $$('[data-replan]').forEach(function (b) {
@@ -1650,7 +1969,7 @@
     var start = function (href, c, t, d) {
       return '<a class="row" href="' + href + '" style="align-items:flex-start"><span style="width:8px;height:8px;border-radius:4px;margin-top:8px;background:' + c + '"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:14px">' + t + '</b><span class="small">' + d + '</span></span></a>';
     };
-    var h = '<div class="stack"><div><p class="eyebrow">GUIDE</p><h1>考え方と使い方</h1></div>' + '<section class="card stack" style="gap:12px"><h2>1. 気分は、出来事の「受け取り方」で変わる</h2>' + '<p class="small" style="margin:0;line-height:1.8">友人にメッセージを送って、半日たっても返事がないとします。</p>' + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + '<div class="stack" style="gap:6px">' + box('<span class="tiny">考え</span><br>嫌われたのかも', 'var(--amber)') + arrow + box('<span class="tiny">気分・体・行動</span><br>不安、胸が重い<br>何度もスマホを見る', 'var(--amber)') + '</div>' + '<div class="stack" style="gap:6px">' + box('<span class="tiny">考え</span><br>忙しいのかな', 'var(--mint)') + arrow + box('<span class="tiny">気分・体・行動</span><br>気にならない<br>用事を続ける', 'var(--mint)') + '</div></div>' + '<p class="small" style="margin:0;line-height:1.8">同じ出来事でも、そのとき頭に浮かんだ考えによって、気分も体の反応も行動も変わります。認知行動療法（CBT）は、このつながりに目を向けて、考えと行動の両方から、つらさを和らげていく方法です。</p>' + '<p class="small" style="margin:0;line-height:1.8">浮かんだ考えは、事実とは限りません。ただし、あなたの感じ方が「間違っている」という意味でもありません。つらい場面ではだれでも、考えが偏りやすくなります。コラムは、その考えを責めずに、ほかの見方がないかを確かめる練習です。</p></section>' + '<section class="card stack" style="gap:12px"><h2>2. 悪い流れは、どこからでもほどける</h2>' + '<p class="small" style="margin:0;line-height:1.8">考え・気分・体・行動は、互いに強め合います。たとえば、落ち込む → 出かけなくなる → 楽しいことや手ごたえのあることが減る → さらに落ち込む、という流れです。</p>' + '<p class="small" style="margin:0;line-height:1.8">逆に言えば、どこか1か所が変われば、流れはゆるみます。このアプリには、3つの入口があります。</p>' + '<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.9"><li><b>考えから</b>: コラムを書く</li><li><b>行動から</b>: 小さく動く</li><li><b>体から</b>: 怒りのときの、ゆっくりした呼吸</li></ul></section>' + '<section class="card stack" style="gap:10px"><h2>3. どこから始める？</h2>' + start('#/act', 'var(--sky)', '落ち込みが強く、考えるのもおっくうなとき', '「小さく動く」から。気分が晴れるのを待たずに、小さな行動を先にするほうが取り組みやすいことが多いとされています。') + start('#/column', 'var(--mint)', '気持ちが大きく動いた場面を、少し落ち着いて振り返れるとき', '「コラムを書く」へ。その場面で浮かんだ考えを、7つの欄で整理します。') + start('#/anger', 'var(--amber)', 'いま、カッとしているとき', '「イライラしている」へ。書く前に、まず体を落ち着かせます。') + '</section>' + '<section class="card stack" style="gap:10px"><h2>4. 続けるために</h2>' + '<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.9"><li>ホームで、1日1回、気分をタップします。振り返りで、2週間の流れが見られます</li><li>記録は、週に数回でも十分です。うまく書けなくても、書き出すこと自体が練習になります</li><li>書いているうちに、かえってつらくなるときは、途中でやめて大丈夫です</li><li>2週間に1回、5つの質問で心の調子をふり返れます（ホームに案内が出ます）</li><li>同じ心配について、安心するために何度もコラムを書いているときは、書くより、行動で小さく試すほうが合うことがあります</li><li>つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください</li></ul></section>' + sosBox(false) + '<a class="btn ghost" href="#/home">ホームへ</a></div>';
+    var h = '<div class="stack"><div><p class="eyebrow">GUIDE</p><h1>考え方と使い方</h1></div>' + '<section class="card stack" style="gap:12px"><h2>1. 気分は、出来事の「受け取り方」で変わる</h2>' + '<p class="small" style="margin:0;line-height:1.8">友人にメッセージを送って、半日たっても返事がないとします。</p>' + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + '<div class="stack" style="gap:6px">' + box('<span class="tiny">考え</span><br>嫌われたのかも', 'var(--amber)') + arrow + box('<span class="tiny">気分・体・行動</span><br>不安、胸が重い<br>何度もスマホを見る', 'var(--amber)') + '</div>' + '<div class="stack" style="gap:6px">' + box('<span class="tiny">考え</span><br>忙しいのかな', 'var(--mint)') + arrow + box('<span class="tiny">気分・体・行動</span><br>気にならない<br>用事を続ける', 'var(--mint)') + '</div></div>' + '<p class="small" style="margin:0;line-height:1.8">同じ出来事でも、そのとき頭に浮かんだ考えによって、気分も体の反応も行動も変わります。認知行動療法（CBT）は、このつながりに目を向けて、考えと行動の両方から、つらさを和らげていく方法です。</p>' + '<p class="small" style="margin:0;line-height:1.8">浮かんだ考えは、事実とは限りません。ただし、あなたの感じ方が「間違っている」という意味でもありません。つらい場面ではだれでも、考えが偏りやすくなります。コラムは、その考えを責めずに、ほかの見方がないかを確かめる練習です。</p></section>' + '<section class="card stack" style="gap:12px"><h2>2. 悪い流れは、どこからでもほどける</h2>' + '<p class="small" style="margin:0;line-height:1.8">考え・気分・体・行動は、互いに強め合います。たとえば、落ち込む → 出かけなくなる → 楽しいことや手ごたえのあることが減る → さらに落ち込む、という流れです。</p>' + '<p class="small" style="margin:0;line-height:1.8">逆に言えば、どこか1か所が変われば、流れはゆるみます。このアプリには、3つの入口があります。</p>' + '<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.9"><li><b>考えから</b>: コラムを書く</li><li><b>行動から</b>: 小さく動く</li><li><b>体から</b>: 怒りのときの、ゆっくりした呼吸</li></ul></section>' + '<section class="card stack" style="gap:10px"><h2>3. どこから始める？</h2>' + start('#/act', 'var(--sky)', '落ち込みが強く、考えるのもおっくうなとき', '「小さく動く」から。気分が晴れるのを待たずに、小さな行動を先にするほうが取り組みやすいことが多いとされています。') + start('#/column', 'var(--mint)', '気持ちが大きく動いた場面を、少し落ち着いて振り返れるとき', '「コラムを書く」へ。その場面で浮かんだ考えを、7つの欄で整理します。') + start('#/anger', 'var(--amber)', 'いま、カッとしているとき', '「イライラしている」へ。書く前に、まず体を落ち着かせます。') + start('#/pain', 'var(--coral)', '腰の痛みが長引いていて、動くのが怖いとき', '「痛み」へ。痛みについての考えを書き出したり、避けている動きを小さく試したりします。') + '</section>' + '<section class="card stack" style="gap:10px"><h2>4. 続けるために</h2>' + '<ul class="small" style="margin:0;padding-left:1.2em;line-height:1.9"><li>ホームで、1日1回、気分をタップします。振り返りで、2週間の流れが見られます</li><li>記録は、週に数回でも十分です。うまく書けなくても、書き出すこと自体が練習になります</li><li>書いているうちに、かえってつらくなるときは、途中でやめて大丈夫です</li><li>2週間に1回、5つの質問で心の調子をふり返れます（ホームに案内が出ます）</li><li>同じ心配について、安心するために何度もコラムを書いているときは、書くより、行動で小さく試すほうが合うことがあります</li><li>つらさが2週間以上続くときや、生活に支障が出ているときは、医療機関への相談も考えてみてください</li></ul></section>' + sosBox(false) + '<a class="btn ghost" href="#/home">ホームへ</a></div>';
     $('#app').innerHTML = h;
   }
 
@@ -1660,6 +1979,7 @@
     column: column,
     act: actView,
     anger: anger,
+    pain: painView,
     history: history,
     guide: guide,
     who5: who5View

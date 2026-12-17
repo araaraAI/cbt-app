@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0F12">
-<meta name="description" content="認知行動療法（CBT）のコラム法・行動活性化・アンガーマネジメントを、自分で書き込みながら練習できるセルフケアのページです。記録は使っている端末のブラウザにだけ保存されます。">
+<meta name="description" content="認知行動療法（CBT）のコラム法・行動活性化・アンガーマネジメント・長引く腰の痛みとの付き合い方を、自分で書き込みながら練習できるセルフケアのページです。記録は使っている端末のブラウザにだけ保存されます。">
 <title>こころの記録 — CBTセルフケア</title>
 <style>
 :root{--bg:#0B0F12;--card:#141A1E;--card2:#1B2328;--line:#263036;--line2:#2F3A40;--ink:#EEF2F3;--ink2:#C9D3D6;--sub:#98A6AC;--mute:#7C8A90;--mint:#7FD6C2;--mintdk:#1C3A33;--amber:#F0A35E;--amberln:#4A3420;--coral:#F4978E;--sky:#9EB7F2;--skyln:#2C3A55;--coralbg:#24161A;--coralln:#4A2A2C;--num:"SF Pro Display","Helvetica Neue","Segoe UI",Roboto,sans-serif}
@@ -38,10 +38,13 @@ h2{margin:0;font-size:14px;font-weight:500;color:var(--sub)}
 .tile.amber span{color:var(--sub)}
 .tile.sky{background:var(--card);color:var(--ink);border:1px solid var(--skyln);grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:14px;justify-content:flex-start}
 .tile.sky span{color:var(--sub)}
+.tile.coral{background:var(--card);color:var(--ink);border:1px solid var(--coralln);grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:14px;justify-content:flex-start}
+.tile.coral span{color:var(--sub)}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border-radius:18px;border:0;font-size:15px;font-weight:700}
 .btn.mint{background:var(--mint);color:var(--bg)}
 .btn.amber{background:var(--amber);color:var(--bg)}
 .btn.sky{background:var(--sky);color:var(--bg)}
+.btn.coral{background:var(--coral);color:var(--bg)}
 .btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--ink2);font-weight:500;min-height:48px}
 .btn:disabled{opacity:.4;cursor:default}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -49,6 +52,7 @@ h2{margin:0;font-size:14px;font-weight:500;color:var(--sub)}
 .chip[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--bg)}
 .skyui .chip[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:var(--bg)}
 .amberui .chip[aria-pressed=true]{background:var(--amber);border-color:var(--amber)}
+.coralui .chip[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:var(--bg)}
 label.f,p.f{display:block;margin:0 0 8px;font-size:13px;font-weight:500}
 label.f .n,p.f .n{font-family:var(--num);color:var(--amber);margin-right:.6em}
 textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:16px;padding:14px;font:inherit;font-size:16px;line-height:1.8;color:var(--ink);background:var(--card);resize:vertical}
@@ -57,12 +61,13 @@ input[type=text]{border-radius:12px;min-height:44px;padding:0 12px;background:va
 input[type=range]{width:100%;height:32px;accent-color:var(--mint)}
 .amberui input[type=range]{accent-color:var(--amber)}
 .skyui input[type=range]{accent-color:var(--sky)}
+.coralui input[type=range]{accent-color:var(--coral)}
 input[type=date]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);color-scheme:dark}
 .hidden{display:none!important}
 .bar{height:3px;background:#1E272C;border-radius:2px;overflow:hidden}
 .bar i{display:block;height:3px;border-radius:2px}
 nav.tab{position:fixed;left:0;right:0;bottom:0;background:rgba(11,15,18,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #1E272C;padding:8px 4px calc(10px + env(safe-area-inset-bottom));z-index:10}
-nav.tab div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.tab div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 nav.tab a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;font-size:10px;color:var(--mute)}
 nav.tab a[aria-current=page]{color:var(--mint);font-weight:700}
 nav.tab svg{width:22px;height:22px}
@@ -80,6 +85,7 @@ details.entry .k{display:block;font-size:11px;color:var(--sub)}
 .tabs2 button[aria-selected=true].c{background:var(--mint);color:var(--bg);font-weight:700}
 .tabs2 button[aria-selected=true].a{background:var(--amber);color:var(--bg);font-weight:700}
 .tabs2 button[aria-selected=true].s{background:var(--sky);color:var(--bg);font-weight:700}
+.tabs2 button[aria-selected=true].p{background:var(--coral);color:var(--bg);font-weight:700}
 .chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:140px;align-items:end}
 .chart>div{display:flex;flex-direction:column;align-items:center;gap:6px}
 .chart .pair{display:flex;flex-direction:row;gap:3px;align-items:flex-end;height:110px}
